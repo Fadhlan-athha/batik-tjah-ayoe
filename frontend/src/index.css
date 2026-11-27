@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.drop-cap::first-letter {
+  font-family: 'Instrument Serif', serif;
+  font-size: 88px;
+  line-height: 0.88;
+  float: left;
+  padding: 8px 14px 0 0;
+  color: #B86A4E;
+}
+
+.check-path {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-left,
+  .animate-hero-center,
+  .animate-hero-right,
+  .animate-draw-check {
+    animation: none !important;
+  }
+  .check-path {
+    stroke-dashoffset: 0;
+  }
+}

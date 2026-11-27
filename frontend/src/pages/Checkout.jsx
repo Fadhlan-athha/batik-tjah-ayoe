@@ -1,0 +1,288 @@
+// src/pages/Checkout.jsx
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '../context/CartContext';
+import { formatRupiah } from '../data/products';
+
+const SHIPPING_OPTIONS = [
+  { id: 'jne-reg', name: 'JNE Reguler — 2-3 hari', desc: 'Gratis untuk pembelian 500K+', cost: 0 },
+  { id: 'jne-yes', name: 'JNE YES — 1 hari', desc: 'Dikirim hari ini sebelum jam 15:00', cost: 24000 },
+  { id: 'gosend', name: 'GoSend Instant — hari ini', desc: 'Hanya Jakarta, estimasi 3 jam', cost: 45000 },
+];
+
+export default function Checkout() {
+  const navigate = useNavigate();
+  const { items, summary, setLastOrder, clearCart } = useCart();
+
+  const [shippingId, setShippingId] = useState('jne-reg');
+  const [paymentMethod, setPaymentMethod] = useState('BCA Virtual Account');
+  const [form, setForm] = useState({
+    email: 'dewi.anggraini@gmail.com',
+    phone: '0812 3456 7890',
+    firstName: 'Dewi',
+    lastName: 'Anggraini',
+    address: 'Jl. Kemang Selatan III No. 12A',
+    city: 'Jakarta Selatan · Mampang Prapatan',
+    province: 'DKI Jakarta',
+    postalCode: '12730',
+  });
+
+  const selectedShipping = SHIPPING_OPTIONS.find((s) => s.id === shippingId) || SHIPPING_OPTIONS[0];
+  const grandTotal = summary.total + selectedShipping.cost;
+
+  const handlePay = (e) => {
+    e.preventDefault();
+    setLastOrder({
+      orderNumber: `BTA-${Date.now().toString().slice(-8)}`,
+      customer: form,
+      items: [...items],
+      paymentMethod,
+      grandTotal,
+    });
+    clearCart();
+    navigate('/sukses');
+  };
+
+  return (
+    <div className="max-w-7xl w-full mx-auto px-gutter-lg md:px-section-md">
+      <div className="pt-gutter-xl pb-gutter-lg flex items-center justify-center gap-gutter-md md:gap-12">
+        <div className="flex items-center gap-gutter-sm">
+          <span className="h-7 w-7 rounded-full bg-hijau-daun text-paper-white font-label text-label-md flex items-center justify-center">✓</span>
+          <span className="font-body text-caption text-indigo-ink">Keranjang</span>
+        </div>
+        <span className="h-px w-8 md:w-12 bg-indigo-ink" aria-hidden="true" />
+        <div className="flex items-center gap-gutter-sm">
+          <span className="h-7 w-7 rounded-full bg-indigo-ink text-paper-white font-label text-label-md flex items-center justify-center tabular-nums">2</span>
+          <span className="font-body text-caption font-medium text-indigo-ink">Checkout</span>
+        </div>
+        <span className="h-px w-8 md:w-12 bg-warm-stone-1" aria-hidden="true" />
+        <div className="flex items-center gap-gutter-sm">
+          <span className="h-7 w-7 rounded-full bg-warm-stone-1 text-ink-muted font-label text-label-md flex items-center justify-center tabular-nums">3</span>
+          <span className="font-body text-caption text-ink-muted">Selesai</span>
+        </div>
+      </div>
+
+      <section className="pt-gutter-xl pb-section-lg">
+        <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-indigo-ink mb-gutter-xl">Checkout</h1>
+
+        <form onSubmit={handlePay} className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-gutter-xl lg:gap-12 items-start">
+          <div className="flex flex-col gap-10">
+            {/* Kontak */}
+            <div className="flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-title-md text-indigo-ink">Kontak</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Email</span>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">No. WhatsApp</span>
+                  <input
+                    type="tel"
+                    required
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Alamat */}
+            <div className="flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-title-md text-indigo-ink">Alamat Pengiriman</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Nama Depan</span>
+                  <input
+                    type="text"
+                    required
+                    value={form.firstName}
+                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Nama Belakang</span>
+                  <input
+                    type="text"
+                    required
+                    value={form.lastName}
+                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+              </div>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-md font-medium text-ink-muted">Alamat Lengkap</span>
+                <input
+                  type="text"
+                  required
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                />
+              </label>
+              <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Kota / Kecamatan</span>
+                  <input
+                    type="text"
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Provinsi</span>
+                  <input
+                    type="text"
+                    value={form.province}
+                    onChange={(e) => setForm({ ...form, province: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md font-medium text-ink-muted">Kode Pos</span>
+                  <input
+                    type="text"
+                    value={form.postalCode}
+                    onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                    className="w-full rounded-sm border border-warm-stone-1 bg-paper-white px-gutter-md py-gutter-sm font-body text-body-sm text-indigo-ink tabular-nums focus:border-biru-pesisir focus:ring-biru-pesisir"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Kurir */}
+            <div className="flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-title-md text-indigo-ink">Metode Pengiriman</h2>
+              <div className="flex flex-col gap-gutter-sm">
+                {SHIPPING_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.id}
+                    className={`flex items-center justify-between gap-gutter-md rounded-sm bg-paper-white p-gutter-md cursor-pointer ${
+                      shippingId === opt.id ? 'border-2 border-biru-pesisir' : 'border border-warm-stone-1 hover:border-biru-pesisir'
+                    }`}
+                  >
+                    <div className="flex items-center gap-gutter-md">
+                      <input
+                        type="radio"
+                        name="shipping"
+                        checked={shippingId === opt.id}
+                        onChange={() => setShippingId(opt.id)}
+                        className="text-biru-pesisir focus:ring-biru-pesisir"
+                      />
+                      <div className="flex flex-col">
+                        <span className="font-body text-body-sm font-medium text-indigo-ink">{opt.name}</span>
+                        <span className="font-body text-label-md text-ink-muted">{opt.desc}</span>
+                      </div>
+                    </div>
+                    <span className={`font-display text-title-sm tabular-nums ${opt.cost === 0 ? 'text-hijau-daun' : 'text-indigo-ink'}`}>
+                      {opt.cost === 0 ? 'Gratis' : formatRupiah(opt.cost)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Pembayaran */}
+            <div className="flex flex-col gap-gutter-md">
+              <h2 className="font-headline text-title-md text-indigo-ink">Metode Pembayaran</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                {[
+                  { name: 'BCA Virtual Account', sub: 'Bayar 24 jam' },
+                  { name: 'QRIS', sub: 'Semua e-wallet' },
+                  { name: 'GoPay / OVO / ShopeePay', sub: 'Scan di app' },
+                  { name: 'Kartu Kredit', sub: 'Visa / Mastercard' },
+                ].map((pay) => (
+                  <label
+                    key={pay.name}
+                    className={`flex items-center gap-gutter-md rounded-sm bg-paper-white p-gutter-md cursor-pointer ${
+                      paymentMethod === pay.name ? 'border-2 border-biru-pesisir' : 'border border-warm-stone-1 hover:border-biru-pesisir'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === pay.name}
+                      onChange={() => setPaymentMethod(pay.name)}
+                      className="text-biru-pesisir focus:ring-biru-pesisir"
+                    />
+                    <div className="flex flex-col">
+                      <span className="font-body text-body-sm font-medium text-indigo-ink">{pay.name}</span>
+                      <span className="font-body text-label-md text-ink-muted">{pay.sub}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <aside className="lg:sticky lg:top-24 rounded-sm bg-warm-stone-1 p-gutter-xl flex flex-col">
+            <h2 className="font-headline text-title-md text-indigo-ink mb-gutter-lg">Pesanan Anda</h2>
+
+            <div className="flex flex-col gap-gutter-md mb-gutter-lg">
+              {items.map((item) => (
+                <div key={item.key} className="flex items-center gap-gutter-md">
+                  <div className={`relative h-20 w-16 shrink-0 rounded-sm ${item.bgTone} overflow-hidden`}>
+                    <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-indigo-ink border border-paper-white text-paper-white font-label text-label-md flex items-center justify-center tabular-nums">
+                      {item.quantity}
+                    </span>
+                    <img src={item.image} alt={item.name} className="h-full w-full object-cover object-top rounded-sm" />
+                  </div>
+                  <div className="flex-1 flex flex-col">
+                    <span className="font-body text-caption font-medium text-indigo-ink">{item.name}</span>
+                    <span className="font-body text-label-md text-ink-muted">
+                      {item.size} · {item.color}
+                    </span>
+                  </div>
+                  <span className="font-body text-caption text-indigo-ink tabular-nums">
+                    {formatRupiah(item.price * item.quantity)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-gutter-md border-t border-paper-white flex flex-col gap-gutter-xs font-body text-caption">
+              <div className="flex items-center justify-between py-1">
+                <span className="text-ink-muted">Subtotal</span>
+                <span className="text-indigo-ink tabular-nums">{formatRupiah(summary.subtotal)}</span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span className="text-ink-muted">Diskon member</span>
+                <span className="text-sogan-clay-text tabular-nums">− {formatRupiah(summary.memberDiscount)}</span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span className="text-ink-muted">Ongkir</span>
+                <span className="rounded-full bg-paper-white px-gutter-sm py-0.5 text-hijau-daun font-medium">
+                  {selectedShipping.cost === 0 ? 'Gratis' : formatRupiah(selectedShipping.cost)}
+                </span>
+              </div>
+            </div>
+
+            <div className="my-gutter-md py-gutter-md border-y border-paper-white flex items-baseline justify-between">
+              <span className="font-body text-body-sm font-medium text-indigo-ink">Total</span>
+              <span className="font-display text-headline-sm text-indigo-ink tabular-nums">
+                {formatRupiah(grandTotal)}
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-full bg-indigo-ink text-paper-white py-gutter-md font-body text-body-sm font-medium text-center hover:bg-biru-pesisir transition-colors tabular-nums"
+            >
+              Bayar {formatRupiah(grandTotal)}
+            </button>
+          </aside>
+        </form>
+      </section>
+    </div>
+  );
+}

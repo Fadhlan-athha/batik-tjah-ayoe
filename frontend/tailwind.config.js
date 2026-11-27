@@ -1,0 +1,118 @@
+import forms from '@tailwindcss/forms';
+
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper-white': '#FAF8F3',
+        'indigo-ink': '#1A2238',
+        'biru-pesisir': '#2B5C8A',
+        'sogan-clay': '#B86A4E',
+        'sogan-clay-text': '#9E5338',
+        'nyonya-rose': '#D4A5A5',
+        'warm-stone-1': '#EDE7DC',
+        'warm-stone-2': '#9B918A',
+        'hijau-daun': '#4A7A5C',
+        'alert-clay': '#B84A3E',
+        'ink-muted': '#525252',
+      },
+      borderRadius: {
+        sm: '4px',
+        DEFAULT: '4px',
+        md: '8px',
+        lg: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'section-xl': '112px',
+      },
+      fontFamily: {
+        display: ['"Instrument Serif"', 'serif'],
+        headline: ['"Instrument Serif"', 'serif'],
+        title: ['"Instrument Serif"', 'serif'],
+        body: ['"DM Sans"', 'sans-serif'],
+        caption: ['"DM Sans"', 'sans-serif'],
+        label: ['"DM Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.76px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.64px', fontWeight: '400' }],
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.44px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.64px', fontWeight: '400' }],
+        'display-md': ['64px', { lineHeight: '70px', letterSpacing: '-0.64px', fontWeight: '400' }],
+        'display-md-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.32px', fontWeight: '400' }],
+        'headline-lg': ['52px', { lineHeight: '58px', letterSpacing: '-0.52px', fontWeight: '400' }],
+        'headline-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.32px', fontWeight: '400' }],
+        'headline-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.44px', fontWeight: '400' }],
+        'headline-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.28px', fontWeight: '400' }],
+        'headline-sm': ['36px', { lineHeight: '42px', letterSpacing: '-0.36px', fontWeight: '400' }],
+        'headline-sm-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.26px', fontWeight: '400' }],
+        'title-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'title-md': ['24px', { lineHeight: '31px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-lg': ['18px', { lineHeight: '29px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        caption: ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '1.68px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'draw-in': '800ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'draw-in': '300ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'draw-in': 'ease-out',
+      },
+      keyframes: {
+        floatSlowA: {
+          '0%, 100%': { transform: 'rotateY(-10deg) rotateX(4deg) translateY(0px)' },
+          '50%': { transform: 'rotateY(-10deg) rotateX(4deg) translateY(-10px)' },
+        },
+        floatSlowB: {
+          '0%, 100%': { transform: 'rotateY(2deg) translateZ(60px) translateY(0px)' },
+          '50%': { transform: 'rotateY(2deg) translateZ(60px) translateY(-12px)' },
+        },
+        floatSlowC: {
+          '0%, 100%': { transform: 'rotateY(12deg) rotateX(-3deg) translateY(0px)' },
+          '50%': { transform: 'rotateY(12deg) rotateX(-3deg) translateY(-8px)' },
+        },
+        drawCheck: {
+          from: { strokeDashoffset: '60' },
+          to: { strokeDashoffset: '0' },
+        },
+        dotPulse: {
+          '0%, 80%, 100%': { opacity: '0.3' },
+          '40%': { opacity: '1' },
+        },
+      },
+      animation: {
+        'hero-left': 'floatSlowA 6s ease-in-out infinite',
+        'hero-center': 'floatSlowB 7s ease-in-out infinite',
+        'hero-right': 'floatSlowC 8s ease-in-out infinite',
+        'draw-check': 'drawCheck 0.8s ease-out 0.3s forwards',
+        'dot-1': 'dotPulse 1.4s infinite 0s',
+        'dot-2': 'dotPulse 1.4s infinite 0.2s',
+        'dot-3': 'dotPulse 1.4s infinite 0.4s',
+      },
+    },
+  },
+  plugins: [forms],
+};

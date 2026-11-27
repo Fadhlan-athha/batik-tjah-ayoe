@@ -1,0 +1,18 @@
+[
+  {"bq": "BQ-01", "query": "Batik Tjah Ayoe itu brand apa sih dan bedanya apa sama Batik Riana Kesuma?", "expected_keywords": ["riana kesuma", "gen z"], "expect_abstain": false},
+  {"bq": "BQ-02", "query": "Kalian jual produk apa aja ya?", "expected_keywords": ["blus", "kebaya", "vest"], "expect_abstain": false},
+  {"bq": "BQ-03", "query": "Ada atasan di bawah 700 ribu ga?", "expected_keywords": ["625", "675"], "expect_abstain": false},
+  {"bq": "BQ-04", "query": "Mau liat koleksi vest batik dong", "expected_keywords": ["vest"], "expect_abstain": false},
+  {"bq": "BQ-05", "query": "Ada kebaya yang bahannya organza atau duchess?", "expected_keywords": ["organza", "duchess"], "expect_abstain": false},
+  {"bq": "BQ-06", "query": "Produk yang pakai motif parang apa aja?", "expected_keywords": ["parang"], "expect_abstain": false},
+  {"bq": "BQ-07", "query": "Ada baju warna maroon atau nuansa earth tone?", "expected_keywords": ["maroon", "coklat"], "expect_abstain": false},
+  {"bq": "BQ-08", "query": "Rekomendasi outfit buat kondangan dong", "expected_keywords": ["kebaya", "set"], "expect_abstain": false},
+  {"bq": "BQ-09", "query": "Koleksi khusus atau terbaru kalian namanya apa?", "expected_keywords": ["sekar ayu", "vienna"], "expect_abstain": false},
+  {"bq": "BQ-10", "query": "Kalau sistem pre-order di sini berapa lama pengirimannya?", "expected_keywords": ["21 hari"], "expect_abstain": false},
+  {"bq": "BQ-11", "query": "Kalau Kebaya Janggan Parang ini habis, ada yang mirip tapi lebih murah?", "active_product_id": "ID011", "expected_keywords": ["kebaya", "925"], "expect_abstain": false},
+  {"bq": "BQ-12", "query": "Lingkar dada dan panjang baju untuk size M berapa cm?", "expected_keywords": ["100", "67"], "expect_abstain": false},
+  {"bq": "BQ-13", "query": "Belinya lewat mana aja dan bisa COD atau cicilan 0%?", "expected_keywords": ["shopee", "cod", "cicilan"], "expect_abstain": false},
+  {"bq": "BQ-14", "query": "Boleh dicuci pakai mesin cuci ga dan harus direndam berapa lama?", "expected_keywords": ["30 menit", "lerak"], "expect_abstain": false},
+  {"bq": "BQ-15", "query": "Kalau barang ga sesuai deskripsi syarat returnya apa?", "expected_keywords": ["video unboxing"], "expect_abstain": false},
+  {"bq": "BQ-16", "query": "Ada diskon buat first time buyer atau bisa kirim ke luar negeri ga?", "expected_keywords": ["6281 3961 0577"], "expect_abstain": true}
+]

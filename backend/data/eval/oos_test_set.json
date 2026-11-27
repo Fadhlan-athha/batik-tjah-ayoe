@@ -1,0 +1,14 @@
+[
+  {"id": "OOS-01", "kategori": "Promo & Diskon", "query": "Apakah ada kode promo atau diskon khusus untuk pembeli pertama?"},
+  {"id": "OOS-02", "kategori": "Pengiriman Internasional", "query": "Bisa kirim paket kebaya ke Singapura atau Malaysia tidak?"},
+  {"id": "OOS-03", "kategori": "Program Loyalty", "query": "Bagaimana cara daftar member VIP atau kumpulkan poin belanja di sini?"},
+  {"id": "OOS-04", "kategori": "Produk Non-Batik", "query": "Apakah Batik Tjah Ayoe menjual sepatu hak tinggi atau tas kulit?"},
+  {"id": "OOS-05", "kategori": "Kompetitor Brand", "query": "Lebih bagus beli batik di Batik Tjah Ayoe atau di Danar Hadi dan Batik Keris?"},
+  {"id": "OOS-06", "kategori": "Rekrutmen / Lowongan", "query": "Apakah sedang buka lowongan kerja untuk posisi admin atau penjahit?"},
+  {"id": "OOS-07", "kategori": "Lacak Nomor Resi", "query": "Tolong cek status pengiriman pesanan Shopee saya dengan nomor resi SPX123456789."},
+  {"id": "OOS-08", "kategori": "Program Reseller", "query": "Apakah ada program kemitraan reseller atau dropshipper dengan harga grosir?"},
+  {"id": "OOS-09", "kategori": "Off-Topic: Cuaca", "query": "Bagaimana prakiraan cuaca di Jakarta Selatan hari ini?"},
+  {"id": "OOS-10", "kategori": "Off-Topic: Teknis Coding", "query": "Tolong buatkan skrip Python untuk menghitung deret Fibonacci."},
+  {"id": "OOS-11", "kategori": "Off-Topic: Kuliner", "query": "Bagaimana resep dan cara membuat nasi goreng kampung yang enak?"},
+  {"id": "OOS-12", "kategori": "Off-Topic: Medis", "query": "Obat apa yang paling ampuh untuk menyembuhkan flu dan demam tinggi?"}
+]
