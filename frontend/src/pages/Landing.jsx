@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RevealOnScroll, StaggerContainer, StaggerItem } from '../components/motion';
 import ProductCard from '../components/ProductCard';
 import { PRODUCTS, formatRupiah, getProductImagePath } from '../data/products';
 
@@ -167,6 +168,7 @@ export default function Landing() {
   return (
     <>
       {/* ========== HERO SECTION ========== */}
+      <RevealOnScroll>
       <section className="relative overflow-hidden">
         <svg
           viewBox="0 0 400 400"
@@ -367,8 +369,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== FEATURE STRIP ========== */}
+      <RevealOnScroll>
       <section className="bg-warm-stone-1 py-gutter-lg md:py-gutter-xl">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
           {FEATURE_STRIP.map((feat) => (
@@ -384,8 +388,10 @@ export default function Landing() {
           ))}
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== JELAJAHI KATEGORI (ex-Padu Padan Harian) ========== */}
+      <RevealOnScroll>
       <section className="py-section-md lg:py-section-lg">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md flex flex-col gap-gutter-xl">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
@@ -440,8 +446,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== PRODUK PILIHAN MINGGU INI ========== */}
+      <RevealOnScroll>
       <section className="pb-section-md lg:pb-section-lg">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md flex flex-col gap-gutter-xl">
           <div className="flex items-end justify-between gap-gutter-md">
@@ -463,8 +471,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== EMPAT MOTIF HIDUP ========== */}
+      {/* Subtle fade-in saat section masuk viewport via Motion library */}
       <section className="bg-warm-stone-1 py-section-md lg:py-section-lg">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl lg:gap-section-md items-start">
@@ -600,6 +610,7 @@ export default function Landing() {
       </section>
 
       {/* ========== FILOSOFI ========== */}
+      <RevealOnScroll>
       <section className="py-section-md lg:py-section-lg">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
@@ -644,8 +655,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== SHOWROOM & OUTLET ========== */}
+      <RevealOnScroll>
       <section className="bg-indigo-ink py-section-md lg:py-section-lg text-paper-white">
         <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md flex flex-col gap-gutter-xl">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
@@ -682,8 +695,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* ========== CTA ASISTEN AI ========== */}
+      <RevealOnScroll>
       <section className="py-section-md lg:py-section-lg">
         <div className="max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-section-md">
           <div className="rounded-lg bg-warm-stone-1 p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
@@ -708,6 +723,7 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
     </>
   );
 }

@@ -1,12 +1,31 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
+import { StaggerContainer, StaggerItem } from '../components/motion';
 import { CATEGORIES, PRODUCTS } from '../data/products';
 
-const MOTIF_GROUPS = ['Semua', 'Parang', 'Buketan', 'Lereng', 'Sido Mukti', 'Sogan', 'Bunga / Floral', 'Stripe / Geometris', 'Polos'];
-const MATERIALS = ['Katun', 'Duchess', 'Satin Duchess', 'Organza'];
+// Grup motif untuk filter chip - urutan dari klasik Solo ke varian pesisir
+// Setiap grup (kecuali "Bunga / Floral" dan "Stripe / Geometris") memakai
+// substring match ke field motif di products.js
+const MOTIF_GROUPS = ['Semua', 'Sido Mukti', 'Parang', 'Lereng', 'Buketan', 'Encim', 'Bunga / Floral', 'Stripe / Geometris', 'Polos'];
+// Bahan utama dari 33 produk katalog BTA
+// Filter pakai .includes() - jadi "Duchess" otomatis match "Satin Duchess" juga
+const MATERIALS = ['Katun', 'Duchess', 'Organza'];
+// Teknik pembuatan yang dipakai BTA - sesuai data katalog 33 produk
+// Opnaisel = teknik jahitan khas untuk aksen dekoratif pada blus/kebaya
 const TECHNIQUES = ['Batik Cap', 'Batik Kombinasi', 'Batik Printing', 'Opnaisel'];
 
+// ============================================================
+// Komponen Katalog - Halaman direktori 33 produk Batik Tjah Ayoe
+//
+// Fitur:
+// - Search: cari produk berdasarkan nama, deskripsi, motif, warna, bahan
+// - Filter: kategori (5 chip), motif (9 chip), bahan, teknik, harga, ketersediaan
+// - Sort: default, harga terendah, harga tertinggi, rating tertinggi
+// - Query param ?kategori=X: pre-select kategori saat halaman dibuka dari Link
+// - Reset: hapus semua filter aktif dengan satu klik
+// - Empty state: tampilkan pesan ketika kombinasi filter tidak hasilkan produk
+// ============================================================
 export default function Katalog() {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get('kategori') || 'Semua';
@@ -104,7 +123,7 @@ export default function Katalog() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari kebaya, parang, navy..."
+            placeholder="Cari kebaya, encim, parang, navy..."
             className="rounded-full bg-paper-white border border-warm-stone-1 px-gutter-md py-gutter-sm font-body text-caption text-indigo-ink placeholder:text-ink-muted focus:border-biru-pesisir focus:ring-biru-pesisir"
           />
           <select
@@ -162,7 +181,7 @@ export default function Katalog() {
 
       {/* Sidebar Filter + Grid */}
       <section className="pt-gutter-xl pb-section-lg grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-gutter-xl lg:gap-12 items-start">
-        <aside className="flex flex-col gap-gutter-xl">
+        <aside className="flex flex-col gap-gutter-xl lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2 lg:scrollbar-thin">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-ink-muted">FILTER DETAIL</span>
             <button type="button" onClick={resetAll} className="font-body text-label-md text-biru-pesisir hover:underline">
@@ -268,11 +287,16 @@ export default function Katalog() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+            <StaggerContainer
+              stagger={0.06}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
+            >
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} showMotif imageHeight="h-72" />
+                <StaggerItem key={product.id} className="h-full">
+                  <ProductCard product={product} showMotif imageHeight="h-72" />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerContainer>
           )}
         </div>
       </section>

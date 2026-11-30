@@ -66,3 +66,269 @@
     animation: none !important;
   }
 }
+
+/* ============================================================
+   PAGE TRANSITION ANIMATION
+   Dipakai di MainLayout & CheckoutLayout untuk smooth transition
+   antar halaman saat route berubah. Pakai key={location.pathname}
+   di wrapper supaya animation retrigger tiap ganti route.
+   ============================================================ */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition {
+  animation: pageEnter 550ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   TOAST NOTIFICATION ANIMATION
+   Dipakai di components/Toast.jsx untuk slide-in dari kanan
+   saat notifikasi muncul.
+   ============================================================ */
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(32px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="toastSlideIn"] {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   CONFIRM DIALOG MODAL ANIMATION
+   Dipakai di components/ConfirmDialog.jsx untuk fade-in backdrop
+   dan scale-in modal content saat muncul.
+   ============================================================ */
+@keyframes confirmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confirmScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="confirmFadeIn"],
+  [style*="confirmScaleIn"] {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   CUSTOM SCROLLBAR - thin & elegant untuk sidebar filter sticky
+   Dipakai di aside filter Katalog yang sekarang scrollable
+   ============================================================ */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 34, 56, 0.2) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(26, 34, 56, 0.15);
+  border-radius: 999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(26, 34, 56, 0.3);
+}
+
+/* ============================================================
+   LENIS SMOOTH SCROLL BASE STYLES
+   Dibutuhkan agar Lenis bekerja dengan benar
+   ============================================================ */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ============================================================
+   FLOATING MASCOT ANIMATIONS - MULTI-LAYER INTERACTIVE
+   Dipakai di components/FloatingMascot.jsx
+   Base idle: float + breathe + tilt layered untuk feel organic & alive
+   Attention: sparkle particles rotating di sekitar maskot (12s cycle)
+   Interactive: Framer Motion handles wave, hover wiggle, tap feedback
+   ============================================================ */
+
+/* Idle float: Y translate dengan amplitude moderate, feel mengambang */
+@keyframes mascotFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-mascot-float {
+  animation: mascotFloat 3.5s ease-in-out infinite;
+}
+
+/* Breathing scale: subtle expand-contract seperti bernafas */
+/* Di-layer dengan float untuk kesan natural (bukan mekanis) */
+@keyframes mascotBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.animate-mascot-breathe {
+  animation: mascotBreathe 4.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+/* Sparkle particle 1: dot sogan-clay di kiri-atas maskot */
+/* Fade in, rotate orbit kecil, fade out */
+@keyframes mascotSparkle1 {
+  0%, 60%, 100% {
+    opacity: 0;
+    transform: scale(0) translate(0, 0);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
+  }
+  30% {
+    opacity: 0.8;
+    transform: scale(1.2) translate(-6px, -4px);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(0.5) translate(-10px, -8px);
+  }
+}
+
+.animate-mascot-sparkle-1 {
+  animation: mascotSparkle1 4s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+/* Sparkle particle 2: dot nyonya-rose di kanan-tengah maskot */
+@keyframes mascotSparkle2 {
+  0%, 60%, 100% {
+    opacity: 0;
+    transform: scale(0) translate(0, 0);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
+  }
+  30% {
+    opacity: 0.9;
+    transform: scale(1.1) translate(6px, -3px);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(0.5) translate(10px, -6px);
+  }
+}
+
+.animate-mascot-sparkle-2 {
+  animation: mascotSparkle2 5s ease-in-out infinite;
+  animation-delay: 1.5s;
+}
+
+/* Sparkle particle 3: dot biru-pesisir di kiri-bawah maskot */
+@keyframes mascotSparkle3 {
+  0%, 60%, 100% {
+    opacity: 0;
+    transform: scale(0) translate(0, 0);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
+  }
+  30% {
+    opacity: 0.85;
+    transform: scale(1.15) translate(-4px, 4px);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(0.5) translate(-8px, 8px);
+  }
+}
+
+.animate-mascot-sparkle-3 {
+  animation: mascotSparkle3 4.5s ease-in-out infinite;
+  animation-delay: 3s;
+}
+
+/* Respect reduced-motion preference user */
+@media (prefers-reduced-motion: reduce) {
+  .animate-mascot-float,
+  .animate-mascot-breathe,
+  .animate-mascot-sparkle-1,
+  .animate-mascot-sparkle-2,
+  .animate-mascot-sparkle-3 {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   SCROLLBAR HIDE - untuk horizontal scroll container
+   Dipakai di About.jsx section Jaringan Showroom (horizontal scroll)
+   ============================================================ */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

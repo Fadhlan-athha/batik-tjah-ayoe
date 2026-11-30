@@ -826,7 +826,7 @@ const PRODUCT_VARIANTS = {
     default: 'ID001Navy',
     options: [
       { color: 'Navy', file: 'ID001Navy' },
-      { color: 'Pink Putih', file: 'ID001PinkPutih' },
+      { color: 'Putih Pink', file: 'ID001PinkPutih' },
       { color: 'Abu-abu', file: 'ID001Abu-abu' },
     ],
   },

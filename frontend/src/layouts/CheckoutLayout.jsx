@@ -1,7 +1,18 @@
 // src/layouts/CheckoutLayout.jsx
-import { Link, Outlet } from 'react-router-dom';
+//
+// Layout khusus untuk halaman transaksional (Checkout, Sukses).
+// Tidak menampilkan Navbar penuh dan Footer, hanya header minimalis
+// supaya fokus user ga terganggu saat isi form pembayaran.
+//
+// PAGE TRANSITION: sama seperti MainLayout, wrapper <div> dengan
+// key={location.pathname} dan class "page-transition" bikin halaman
+// masuk dengan efek fade + slide kecil dari atas.
+
+import { Link, Outlet, useLocation } from 'react-router-dom';
 
 export default function CheckoutLayout({ rightLabel = 'Transaksi aman · SSL 256-bit' }) {
+  const location = useLocation();
+
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 bg-paper-white border-b border-warm-stone-1">
@@ -13,7 +24,9 @@ export default function CheckoutLayout({ rightLabel = 'Transaksi aman · SSL 256
         </div>
       </header>
       <main className="flex-1">
-        <Outlet />
+        <div key={location.pathname} className="page-transition">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

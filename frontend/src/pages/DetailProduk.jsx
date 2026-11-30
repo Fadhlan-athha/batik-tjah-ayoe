@@ -1,37 +1,66 @@
-import { useEffect, useState } from 'react';
+// src/pages/DetailProduk.jsx
+//
+// Halaman Detail Produk - menampilkan 1 produk lengkap dengan:
+// - Hero image (yang berubah mengikuti varian warna kalau produk punya)
+// - Thumbnail gallery / Detail cards di bawah hero image (mengisi gap)
+// - Info produk kanan: nama, harga, varian, ukuran, qty, CTA
+// - Toast notification "produk masuk keranjang" (via CartContext)
+// - Tabs detail: Deskripsi, Size Chart, Perawatan, Pengiriman & Retur
+// - Rekomendasi alternatif (AI atau fallback)
+//
+// PERUBAHAN PENTING:
+// - Varian warna klik → gambar hero ganti (pakai getProductVariants)
+// - Tombol "Tambah ke Keranjang" TIDAK redirect lagi, hanya trigger toast
+// - Tombol "Simulasi Checkout" tetap redirect ke /checkout
+// - Gap di bawah hero image diisi thumbnail (kalau punya varian) atau
+//   mini cards detail produk (teknik, pewarna, bahan, motif)
+
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { RevealOnScroll, StaggerContainer, StaggerItem, FadeIn, SlideIn } from '../components/motion';
 import BatikArtwork from '../components/BatikArtwork';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { BRAND_KNOWLEDGE } from '../data/faq';
-import { formatRupiah, PRODUCTS } from '../data/products';
+import { formatRupiah, getProductImagePath, getProductVariants, PRODUCTS } from '../data/products';
 import { buildWhatsAppUrl, fetchSimilarProducts } from '../services/chatbotApi';
 
 export default function DetailProduk() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, showToast } = useCart();
 
   const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
 
-  const fallbackSimilar = PRODUCTS.filter(
-    (p) =>
-      p.id !== product.id &&
-      (p.category === product.category || Math.abs(p.price - product.price) <= 200000)
-  ).slice(0, 4);
-
+  // Dapatkan opsi warna & ukuran dari field product
   const colorOptions = product.color.split(',').map((c) => c.trim());
   const sizeOptions = product.size.includes(',')
     ? product.size.split(',').map((s) => s.trim())
     : [product.size];
 
+  // Dapatkan multi-image variants (ID001 & ID011 saja yang punya)
+  // Returns null kalau produk tidak punya varian image, array kalau punya
+  const imageVariants = useMemo(() => getProductVariants(product), [product]);
+
   const [selectedColor, setSelectedColor] = useState(colorOptions[0]);
   const [selectedSize, setSelectedSize] = useState(sizeOptions[0]);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('deskripsi');
-  const [similarProducts, setSimilarProducts] = useState(fallbackSimilar);
+  const [similarProducts, setSimilarProducts] = useState([]);
   const [isAiSimilar, setIsAiSimilar] = useState(false);
 
+  // Resolve image berdasarkan warna yang dipilih
+  // Kalau produk punya image variants, cari yang color-nya match
+  // Kalau tidak, pakai default image dari getProductImagePath
+  const activeImage = useMemo(() => {
+    if (imageVariants) {
+      const matchedVariant = imageVariants.find((v) => v.color === selectedColor);
+      if (matchedVariant) return matchedVariant.image;
+    }
+    return getProductImagePath(product);
+  }, [imageVariants, selectedColor, product]);
+
+  // Reset state saat produk berubah (user navigasi ke produk lain)
   useEffect(() => {
     const nextColors = product.color.split(',').map((c) => c.trim());
     const nextSizes = product.size.includes(',')
@@ -66,9 +95,24 @@ export default function DetailProduk() {
     };
   }, [product.id, product.color, product.size, product.category, product.price]);
 
-  const handleAdd = (goCheckout = false) => {
+  // Handler "Tambah ke Keranjang" - TIDAK redirect, hanya trigger toast
+  const handleAddToCart = () => {
     addToCart(product, { color: selectedColor, size: selectedSize, quantity });
-    navigate(goCheckout ? '/checkout' : '/keranjang');
+    showToast({
+      title: 'BERHASIL DITAMBAHKAN',
+      message: product.name,
+      product: {
+        color: selectedColor,
+        size: selectedSize,
+        quantity,
+      },
+    });
+  };
+
+  // Handler "Simulasi Checkout" - add to cart + redirect ke /checkout
+  const handleBuyNow = () => {
+    addToCart(product, { color: selectedColor, size: selectedSize, quantity });
+    navigate('/checkout');
   };
 
   const whatsappConfirmLink = buildWhatsAppUrl(
@@ -93,22 +137,119 @@ export default function DetailProduk() {
         </nav>
 
         <section className="pt-gutter-xl pb-section-lg grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl lg:gap-section-md items-start">
-          <div className="relative h-[480px] md:h-[580px] rounded-sm overflow-hidden">
-            <BatikArtwork product={product} />
-            <span className="absolute top-6 left-6 inline-flex items-center gap-gutter-sm rounded-full bg-paper-white px-gutter-md py-gutter-sm font-label text-label-md text-indigo-ink">
-              <span className="h-2 w-2 rounded-full bg-sogan-clay" aria-hidden="true" />
-              <span>Motif {product.motif}</span>
-            </span>
-            <div className="absolute inset-x-0 bottom-0 bg-indigo-ink/90 px-6 py-4 flex items-center justify-between">
-              <span className="font-label text-label-md text-warm-stone-2">
-                PEWARNA {product.dyeType.toUpperCase()}
+          {/* KIRI: Hero Image + Thumbnail Gallery / Detail Cards */}
+          <div className="flex flex-col gap-gutter-md">
+            {/* Hero image (ganti sesuai selectedColor kalau punya varian) */}
+            <div className="relative h-[480px] md:h-[580px] rounded-sm overflow-hidden">
+              <BatikArtwork product={product} imageOverride={activeImage} />
+              <span className="absolute top-6 left-6 inline-flex items-center gap-gutter-sm rounded-full bg-paper-white px-gutter-md py-gutter-sm font-label text-label-md text-indigo-ink">
+                <span className="h-2 w-2 rounded-full bg-sogan-clay" aria-hidden="true" />
+                <span>Motif {product.motif}</span>
               </span>
-              <span className="font-label text-label-md text-warm-stone-2">
-                {product.technique.toUpperCase()} · {product.isPreOrder ? 'PO 21 HARI' : 'READY STOCK'}
-              </span>
+              <div className="absolute inset-x-0 bottom-0 bg-indigo-ink/90 px-6 py-4 flex items-center justify-between">
+                <span className="font-label text-label-md text-warm-stone-2">
+                  PEWARNA {product.dyeType.toUpperCase()}
+                </span>
+                <span className="font-label text-label-md text-warm-stone-2">
+                  {product.technique.toUpperCase()} · {product.isPreOrder ? 'PO 21 HARI' : 'READY STOCK'}
+                </span>
+              </div>
             </div>
+
+            {/* ============================================================
+                THUMBNAIL GALLERY (hanya muncul kalau produk punya varian warna)
+                Clickable thumbnails untuk ganti selectedColor langsung dari sini
+                ============================================================ */}
+            {imageVariants && imageVariants.length > 1 && (
+              <div className="flex flex-col gap-gutter-sm">
+                <span className="font-label text-label-md text-ink-muted tracking-wider">
+                  GALERI VARIAN WARNA
+                </span>
+                <div className="grid grid-cols-3 gap-gutter-sm">
+                  {imageVariants.map((variant) => {
+                    const isActive = variant.color === selectedColor;
+                    return (
+                      <button
+                        key={variant.color}
+                        type="button"
+                        onClick={() => setSelectedColor(variant.color)}
+                        aria-pressed={isActive}
+                        aria-label={`Lihat varian warna ${variant.color}`}
+                        className={`group relative aspect-[3/4] rounded-sm overflow-hidden border-2 transition-all ${
+                          isActive
+                            ? 'border-indigo-ink shadow-[0_8px_20px_rgba(26,34,56,0.15)]'
+                            : 'border-warm-stone-1 hover:border-biru-pesisir'
+                        }`}
+                      >
+                        <img
+                          src={variant.image}
+                          alt={`Varian ${variant.color}`}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-top"
+                        />
+                        <span
+                          className={`absolute inset-x-0 bottom-0 py-1 px-gutter-sm font-label text-label-md text-center ${
+                            isActive ? 'bg-indigo-ink text-paper-white' : 'bg-paper-white/90 text-indigo-ink'
+                          }`}
+                        >
+                          {variant.color}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================
+                DETAIL CARDS (hanya muncul kalau produk TIDAK punya varian warna)
+                Mini cards info teknik/pewarna/material/motif biar gap ga kosong
+                ============================================================ */}
+            {/* Detail cards grid 2x2 - mengisi gap kolom kiri utk produk tanpa varian image */}
+            {!imageVariants && (
+              <div className="grid grid-cols-2 gap-gutter-md">
+                <div className="rounded-sm border border-warm-stone-1 bg-paper-white p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                    palette
+                  </span>
+                  <span className="font-label text-label-md text-ink-muted mt-gutter-xs">TEKNIK</span>
+                  <span className="font-headline text-body-md text-indigo-ink line-clamp-2 leading-snug">
+                    {product.technique}
+                  </span>
+                </div>
+                <div className="rounded-sm border border-warm-stone-1 bg-paper-white p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                    water_drop
+                  </span>
+                  <span className="font-label text-label-md text-ink-muted mt-gutter-xs">PEWARNA</span>
+                  <span className="font-headline text-body-md text-indigo-ink line-clamp-2 leading-snug">
+                    {product.dyeType}
+                  </span>
+                </div>
+                <div className="rounded-sm border border-warm-stone-1 bg-paper-white p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                    checkroom
+                  </span>
+                  <span className="font-label text-label-md text-ink-muted mt-gutter-xs">BAHAN</span>
+                  <span className="font-headline text-body-md text-indigo-ink line-clamp-2 leading-snug">
+                    {product.material}
+                  </span>
+                </div>
+                <div className="rounded-sm border border-warm-stone-1 bg-paper-white p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                  <span className="font-label text-label-md text-ink-muted mt-gutter-xs">MOTIF</span>
+                  <span className="font-headline text-body-md text-indigo-ink line-clamp-2 leading-snug">
+                    {product.motif}
+                  </span>
+                </div>
+              </div>
+            )}
+
           </div>
 
+          {/* KANAN: Info Produk (tetap seperti design asli) */}
           <div className="flex flex-col">
             <span className="font-label text-label-md text-sogan-clay-text mb-gutter-sm">
               {product.category.toUpperCase()} · KOLEKSI {product.collection.toUpperCase()}
@@ -148,7 +289,7 @@ export default function DetailProduk() {
               </span>
             </div>
 
-            {/* Pilihan Warna */}
+            {/* Pilihan Warna - saat diklik, gambar hero di kiri ikut berubah */}
             <div className="flex flex-col gap-gutter-sm mb-gutter-lg">
               <span className="font-body text-caption font-medium text-indigo-ink">Varian Warna</span>
               <div className="flex flex-wrap gap-gutter-sm">
@@ -199,7 +340,7 @@ export default function DetailProduk() {
               </div>
             </div>
 
-            {/* Kuantitas & CTA */}
+            {/* Kuantitas & Tombol Tambah Keranjang (tidak redirect, trigger toast) */}
             <div className="grid grid-cols-[140px_1fr] gap-gutter-sm mb-gutter-md">
               <div className="h-12 rounded-full border border-warm-stone-1 px-gutter-sm flex items-center justify-between">
                 <button
@@ -222,17 +363,18 @@ export default function DetailProduk() {
               </div>
               <button
                 type="button"
-                onClick={() => handleAdd(false)}
+                onClick={handleAddToCart}
                 className="h-12 rounded-full bg-indigo-ink text-paper-white px-gutter-lg font-body text-body-sm font-medium flex items-center justify-center hover:bg-biru-pesisir transition-colors tabular-nums"
               >
                 Tambah ke keranjang · {formatRupiah(product.price * quantity)}
               </button>
             </div>
 
+            {/* Simulasi Checkout (redirect ke /checkout) + Shopee (external) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm mb-gutter-md">
               <button
                 type="button"
-                onClick={() => handleAdd(true)}
+                onClick={handleBuyNow}
                 className="h-12 rounded-full border border-indigo-ink text-indigo-ink font-body text-body-sm font-medium flex items-center justify-center hover:bg-indigo-ink hover:text-paper-white transition-colors"
               >
                 Simulasi Checkout
@@ -248,7 +390,7 @@ export default function DetailProduk() {
             </div>
 
             <Link
-              to={`/chatbot?product=${encodeURIComponent(product.id)}`}
+              to={`/asisten?product=${encodeURIComponent(product.id)}`}
               className="h-11 rounded-full border border-biru-pesisir/50 text-biru-pesisir font-body text-caption font-medium flex items-center justify-center hover:bg-biru-pesisir hover:text-paper-white transition-colors mb-gutter-xl"
             >
               Tanya Asisten AI seputar ukuran atau alternatif produk ini →
@@ -320,12 +462,10 @@ export default function DetailProduk() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <StaggerContainer stagger={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
             {similarProducts.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-sm bg-paper-white p-gutter-md flex flex-col justify-between gap-gutter-sm"
-              >
+              <StaggerItem key={item.id} className="h-full">
+              <div className="rounded-sm bg-paper-white p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
                 <ProductCard product={item} imageHeight="h-64" />
                 {item.alasanRekomendasi && (
                   <p className="font-body text-[11px] text-biru-pesisir border-t border-warm-stone-1 pt-2">
@@ -333,8 +473,9 @@ export default function DetailProduk() {
                   </p>
                 )}
               </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         </div>
       </section>
     </>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { RevealOnScroll, StaggerContainer, StaggerItem, FadeIn, SlideIn } from '../components/motion';
 import BatikArtwork from '../components/BatikArtwork';
 import { formatRupiah, PRODUCTS } from '../data/products';
 import {
