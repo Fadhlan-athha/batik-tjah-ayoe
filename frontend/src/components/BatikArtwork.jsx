@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { getProductImagePath } from '../data/products';
 
-export default function BatikArtwork({ product, className = 'h-full w-full' }) {
+export default function BatikArtwork({ product, className = 'h-full w-full', imageOverride = null }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const localSrc = `/images/${product.id}.jpg`;
+  const localSrc = imageOverride || getProductImagePath(product);
 
-  if (!imgFailed) {
+  if (!imgFailed && localSrc) {
     return (
       <img
         src={localSrc}
         alt={product.name}
         onError={() => setImgFailed(true)}
+        loading="lazy"
         className={`${className} object-cover object-top transition-transform duration-surface-enter group-hover:scale-105`}
       />
     );
@@ -23,7 +25,6 @@ export default function BatikArtwork({ product, className = 'h-full w-full' }) {
     <div
       className={`${className} ${product.bgTone || 'bg-indigo-ink'} relative flex flex-col items-center justify-center p-6 select-none overflow-hidden`}
     >
-      {/* Pola Batik Vektor sesuai Motif Produk */}
       <svg
         viewBox="0 0 240 240"
         className="w-40 h-40 opacity-25 transition-transform duration-surface-enter group-hover:scale-110"

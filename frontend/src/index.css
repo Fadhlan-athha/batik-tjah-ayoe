@@ -39,3 +39,30 @@
     stroke-dashoffset: 0;
   }
 }
+@keyframes fadeInMotif {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="fadeInMotif"] {
+    animation: none !important;
+  }
+}
+
+@keyframes heroFloatY {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="heroFloatY"] {
+    animation: none !important;
+  }
+}

@@ -17,7 +17,7 @@ export default function ProductCard({
         <BatikArtwork product={product} />
 
         <span className="absolute top-4 left-4 rounded-full bg-paper-white/95 px-gutter-md py-gutter-xs font-label text-label-md text-indigo-ink">
-          {product.collection.toUpperCase()}
+          {product.category.toUpperCase()}
         </span>
 
         {showFavorite && (
@@ -50,8 +50,8 @@ export default function ProductCard({
           </h3>
           <p className="font-caption text-caption text-ink-muted">
             {showMotif
-              ? `${product.category} · ${product.motif} · ${product.material}`
-              : `${product.category} · ${product.color}`}
+              ? `${product.motif} · ${product.material}`
+              : `Motif ${product.motif}`}
           </p>
         </div>
 

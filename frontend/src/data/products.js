@@ -810,3 +810,51 @@ export const PRODUCTS = [
     bgTone: 'bg-nyonya-rose',
   },
 ];
+// ============================================================
+// HELPER: Resolver path gambar produk (public/images/produk/*)
+// ============================================================
+const CATEGORY_FOLDER_MAP = {
+  'Atasan Batik': 'atasanbatik',
+  'Atasan': 'atasan',
+  'Set Pakaian Tradisional': 'setpakaiantradisional',
+  'Outer Batik': 'outerbatik',
+  'Bawahan': 'bawahan',
+};
+
+const PRODUCT_VARIANTS = {
+  ID001: {
+    default: 'ID001Navy',
+    options: [
+      { color: 'Navy', file: 'ID001Navy' },
+      { color: 'Pink Putih', file: 'ID001PinkPutih' },
+      { color: 'Abu-abu', file: 'ID001Abu-abu' },
+    ],
+  },
+  ID011: {
+    default: 'ID011Hitam',
+    options: [
+      { color: 'Hitam', file: 'ID011Hitam' },
+      { color: 'Merah', file: 'ID011Merah' },
+      { color: 'Hijau', file: 'ID011Hijau' },
+    ],
+  },
+};
+
+export function getProductImagePath(product) {
+  if (!product) return null;
+  const folder = CATEGORY_FOLDER_MAP[product.category] || 'atasan';
+  const variant = PRODUCT_VARIANTS[product.id];
+  const fileName = variant ? variant.default : product.id;
+  return `/images/produk/${folder}/${fileName}.webp`;
+}
+
+export function getProductVariants(product) {
+  if (!product) return null;
+  const variant = PRODUCT_VARIANTS[product.id];
+  if (!variant) return null;
+  const folder = CATEGORY_FOLDER_MAP[product.category] || 'atasan';
+  return variant.options.map((opt) => ({
+    color: opt.color,
+    image: `/images/produk/${folder}/${opt.file}.webp`,
+  }));
+}
