@@ -1,0 +1,32 @@
+# Konfigurasi tema untuk Dashboard Admin Batik Tjah Ayoe
+# Palet warna brand BTA: indigo ink, sogan clay, cream paper
+
+[theme]
+# Warna utama (aksi dan highlight) pakai sogan-clay (cokelat kemerahan khas batik)
+primaryColor = "#B86A4E"
+
+# Latar aplikasi pakai paper-white (hangat seperti kertas buku lama)
+backgroundColor = "#FAF8F3"
+
+# Latar komponen sekunder (sidebar dll) pakai warna krem
+secondaryBackgroundColor = "#F2EDE3"
+
+# Warna teks utama pakai indigo-ink (deep navy brand BTA)
+textColor = "#1A2238"
+
+# Font default (nanti di-override via CSS custom)
+font = "serif"
+
+[server]
+# Matikan CORS checks agar embed ke frontend lebih smooth
+enableCORS = false
+enableXsrfProtection = false
+
+[browser]
+# Matikan telemetri usage
+gatherUsageStats = false
+
+[client]
+# Toolbar developer disembunyikan agar tampilan user bersih
+toolbarMode = "minimal"
+showErrorDetails = false

@@ -21,6 +21,7 @@ import Keranjang from './pages/Keranjang';
 import Landing from './pages/Landing';
 import Sukses from './pages/Sukses';
 import Koleksi from './pages/Koleksi';
+import LoginRedirect from './pages/LoginRedirect';
 
 export default function App() {
   return (
@@ -39,6 +40,9 @@ export default function App() {
             <Route path="/tentang" element={<About />} />
             <Route path="/asisten" element={<Chatbot />} />
           </Route>
+
+          {/* Route /login untuk admin: auto-redirect ke Streamlit Dashboard */}
+          <Route path="/login" element={<LoginRedirect />} />
 
           <Route element={<CheckoutLayout rightLabel="Transaksi aman · SSL 256-bit" />}>
             <Route path="/checkout" element={<Checkout />} />
