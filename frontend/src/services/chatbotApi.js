@@ -6,7 +6,7 @@ const ADMIN_WHATSAPP = import.meta.env.VITE_ADMIN_WHATSAPP || '628139610577';
 export function buildWhatsAppUrl(customText = '') {
   const text =
     customText ||
-    'Halo Admin Batik Tjah Ayoe, saya ingin menanyakan ketersediaan stok riil dan detail produk.';
+    'Halo Admin Batik Tjah Ayoe, saya tertarik dengan koleksi batiknya dan ingin menanyakan ketersediaan stok serta detail ukurannya.';
   return `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(text)}`;
 }
 

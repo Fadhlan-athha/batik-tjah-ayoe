@@ -2,10 +2,6 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
-// Daftar link navigasi utama navbar (desktop & mobile)
-// 'Beranda' sengaja ditambahkan secara eksplisit meski logo "Tjah Ayoe" di kiri
-// juga link ke "/", supaya user non-techy yang terbiasa dengan pola Tokopedia/Shopee
-// tetap mudah menemukan jalan kembali ke halaman utama
 const NAV_LINKS = [
   { to: '/', label: 'Beranda' },
   { to: '/katalog', label: 'Katalog' },
@@ -62,20 +58,6 @@ export default function Navbar() {
               search
             </span>
           </Link>
-
-          <NavLink
-            to="/asisten"
-            aria-label="Tanya asisten motif"
-            className={({ isActive }) =>
-              `inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-                isActive ? 'text-biru-pesisir bg-warm-stone-1' : 'text-indigo-ink hover:text-biru-pesisir'
-              }`
-            }
-          >
-            <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
-              auto_awesome
-            </span>
-          </NavLink>
 
           <NavLink
             to="/keranjang"

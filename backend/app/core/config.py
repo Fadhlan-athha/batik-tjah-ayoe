@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./chroma_db"
     catalog_csv_path: str = "data/processed/katalog_batik_tjah_ayoe_CLEAN.csv"
     faq_csv_path: str = "data/processed/faq_batik_tjah_ayoe_CLEAN.csv"
+    similarity_matrix_path: str = "data/processed/similarity_matrix_33x33.csv"
     admin_whatsapp: str = "6281 3961 0577"
 
     class Config:

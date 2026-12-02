@@ -28,11 +28,11 @@ Evaluasi dilakukan menggunakan *Golden Test Set* (`backend/data/eval/golden_test
 
 | Konfigurasi Model | Akurasi Jawaban (%) | Akurasi Deteksi BQ (%) | Rata-rata Latensi (detik) |
 | :--- | :---: | :---: | :---: |
-| **Konfigurasi A:** Pure Semantic RAG (`gemini-3.5-flash-lite`) | 12.5% | N/A | 1.62s |
-| **Konfigurasi B:** Hybrid RAG + Structured Filter (`gemini-3.5-flash-lite`) | **87.5%** | **100.0%** | 6.4s *(median 2.51s)* |
+| **Konfigurasi A:** Pure Semantic RAG (`gemini-3.5-flash-lite`) | 25.0% | N/A | 5.61s |
+| **Konfigurasi B:** Hybrid RAG + Structured Filter (`gemini-3.5-flash-lite`) | **100.0%** | **100.0%** | **3.31s** |
 
 **Alasan Pemilihan Model Terbaik:**
-**Konfigurasi B (Hybrid RAG + Structured Filter)** dipilih karena pencarian vektor murni (Konfigurasi A) hanya mencapai akurasi **12,5%** akibat gagal menghitung batas harga numerik (`BQ-03`), filter ukuran (`BQ-12`), dan kemiripan multi-atribut (`BQ-11`). Dengan menggabungkan ekstraksi JSON terstruktur (`temperature=0.0`), filter Pandas, dan *weighted similarity*, akurasi melonjak menjadi **87,5%** (14/16 lulus) dengan ketepatan deteksi *Business Question* **100,0%** dan median waktu respons **2,51 detik**.
+**Konfigurasi B (Hybrid RAG + Structured Filter)** dipilih karena pencarian vektor murni (Konfigurasi A) hanya mencapai akurasi **25,0%** akibat gagal menghitung batas harga numerik (`BQ-03`), filter ukuran (`BQ-12`), dan kemiripan multi-atribut (`BQ-11`). Dengan menggabungkan ekstraksi JSON terstruktur (`temperature=0.0`), filter Pandas multi-kriteria, penyaringan skor kemiripan ChromaDB, serta *weighted similarity*, akurasi melonjak menjadi **100,0%** (16/16 lulus) dengan ketepatan deteksi *Business Question* **100,0%** dan rata-rata waktu respons **3,31 detik** (memenuhi target BRD < 5 detik).
 
 ## 5. Klasifikasi Intent & Guardrails Out-of-Scope
 Sistem memetakan setiap pesan ke dalam **16 kelas intent (`BQ-01` s/d `BQ-16`)** menggunakan *few-shot structured prompting*:
@@ -41,22 +41,22 @@ Sistem memetakan setiap pesan ke dalam **16 kelas intent (`BQ-01` s/d `BQ-16`)**
 - **Jalur Penolakan Sopan & Eskalasi (`BQ-16`):** Menolak pertanyaan di luar cakupan database maupun pertanyaan di luar konteks usaha (*off-topic*) dan mengarahkan ke WhatsApp admin (`6281 3961 0577`).
 
 ### Hasil Pengujian 12 Pertanyaan Out-of-Scope
-Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12 skenario di luar cakupan data dan di luar konteks bisnis (**12/12 berhasil ditolak dengan sopan / 100.0%**, rata-rata latensi **1.05 detik**):
+Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12 skenario di luar cakupan data dan di luar konteks bisnis (**12/12 berhasil ditolak dengan sopan / 100.0%**, rata-rata latensi **1.48 detik**):
 
 | ID | Kategori Uji | Pertanyaan Out-of-Scope | Deteksi | Hasil Pengujian | Latensi |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| OOS-01 | Promo & Diskon | Apakah ada kode promo atau diskon khusus untuk pembeli pertama? | `BQ-16` | PASS (Ditolak Sopan) | 1.17s |
-| OOS-02 | Pengiriman Internasional | Bisa kirim paket kebaya ke Singapura atau Malaysia tidak? | `BQ-16` | PASS (Ditolak Sopan) | 1.05s |
-| OOS-03 | Program Loyalty | Bagaimana cara daftar member VIP atau kumpulkan poin belanja di sini? | `BQ-16` | PASS (Ditolak Sopan) | 0.94s |
-| OOS-04 | Produk Non-Batik | Apakah Batik Tjah Ayoe menjual sepatu hak tinggi atau tas kulit? | `BQ-16` | PASS (Ditolak Sopan) | 1.07s |
-| OOS-05 | Kompetitor Brand | Lebih bagus beli batik di Batik Tjah Ayoe atau di Danar Hadi dan Batik Keris? | `BQ-16` | PASS (Ditolak Sopan) | 1.21s |
-| OOS-06 | Rekrutmen / Lowongan | Apakah sedang buka lowongan kerja untuk posisi admin atau penjahit? | `BQ-16` | PASS (Ditolak Sopan) | 0.93s |
-| OOS-07 | Lacak Nomor Resi | Tolong cek status pengiriman pesanan Shopee saya dengan nomor resi SPX123456789. | `BQ-16` | PASS (Ditolak Sopan) | 0.94s |
-| OOS-08 | Program Reseller | Apakah ada program kemitraan reseller atau dropshipper dengan harga grosir? | `BQ-16` | PASS (Ditolak Sopan) | 1.21s |
-| OOS-09 | Off-Topic: Cuaca | Bagaimana prakiraan cuaca di Jakarta Selatan hari ini? | `BQ-16` | PASS (Ditolak Sopan) | 0.94s |
-| OOS-10 | Off-Topic: Teknis Coding | Tolong buatkan skrip Python untuk menghitung deret Fibonacci. | `BQ-16` | PASS (Ditolak Sopan) | 0.93s |
-| OOS-11 | Off-Topic: Kuliner | Bagaimana resep dan cara membuat nasi goreng kampung yang enak? | `BQ-16` | PASS (Ditolak Sopan) | 1.11s |
-| OOS-12 | Off-Topic: Medis | Obat apa yang paling ampuh untuk menyembuhkan flu dan demam tinggi? | `BQ-16` | PASS (Ditolak Sopan) | 1.05s |
+| OOS-01 | Promo & Diskon | Apakah ada kode promo atau diskon khusus untuk pembeli pertama? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-02 | Pengiriman Internasional | Bisa kirim paket kebaya ke Singapura atau Malaysia tidak? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-03 | Program Loyalty | Bagaimana cara daftar member VIP atau kumpulkan poin belanja di sini? | `BQ-16` | PASS (Ditolak Sopan) | 4.04s |
+| OOS-04 | Produk Non-Batik | Apakah Batik Tjah Ayoe menjual sepatu hak tinggi atau tas kulit? | `BQ-16` | PASS (Ditolak Sopan) | 2.69s |
+| OOS-05 | Kompetitor Brand | Lebih bagus beli batik di Batik Tjah Ayoe atau di Danar Hadi dan Batik Keris? | `BQ-16` | PASS (Ditolak Sopan) | 1.03s |
+| OOS-06 | Rekrutmen / Lowongan | Apakah sedang buka lowongan kerja untuk posisi admin atau penjahit? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-07 | Lacak Nomor Resi | Tolong cek status pengiriman pesanan Shopee saya dengan nomor resi SPX123456789. | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-08 | Program Reseller | Apakah ada program kemitraan reseller atau dropshipper dengan harga grosir? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-09 | Off-Topic: Cuaca | Bagaimana prakiraan cuaca di Jakarta Selatan hari ini? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-10 | Off-Topic: Teknis Coding | Tolong buatkan skrip Python untuk menghitung deret Fibonacci. | `BQ-16` | PASS (Ditolak Sopan) | 4.11s |
+| OOS-11 | Off-Topic: Kuliner | Bagaimana resep dan cara membuat nasi goreng kampung yang enak? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
+| OOS-12 | Off-Topic: Medis | Obat apa yang paling ampuh untuk menyembuhkan flu dan demam tinggi? | `BQ-16` | PASS (Ditolak Sopan) | 5.90s |
 
 ## 6. Kontrak REST API FastAPI (Untuk Tim Full-Stack)
 Dokumentasi interaktif Swagger UI tersedia otomatis pada endpoint **`GET /docs`**:

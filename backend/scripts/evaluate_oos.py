@@ -41,7 +41,7 @@ def main():
         rows_md.append(
             f"| {tc['id']} | {tc['kategori']} | {tc['query']} | `{res.detected_bq}` | {status_label} | {elapsed:.2f}s |"
         )
-        time.sleep(0.5)
+        time.sleep(2.5)
 
     total = len(oos_cases)
     refusal_rate = round((passed_count / total) * 100, 2)

@@ -8,7 +8,7 @@ from app.models.schemas import ChatRequest
 from app.services.chatbot_engine import ChatbotEngine, DEFAULT_FALLBACK_CHAIN
 
 
-def run_benchmark(name: str, engine: ChatbotEngine, test_cases: list[dict]) -> dict:
+def run_benchmark(name: str, engine: ChatbotEngine, test_cases: list[dict], delay_sec: float = 4.5) -> dict:
     print(f"\nMenjalankan evaluasi: {name}...")
     correct_answers = 0
     correct_bq = 0
@@ -36,7 +36,8 @@ def run_benchmark(name: str, engine: ChatbotEngine, test_cases: list[dict]) -> d
 
         status_icon = "PASS" if passed else "FAIL"
         print(f"  [{idx:02d}/{len(test_cases)}] {tc['bq']} | {status_icon} | {elapsed:.2f}s | {tc['query'][:45]}...")
-        time.sleep(0.5)
+        if idx < len(test_cases):
+            time.sleep(delay_sec)
 
     total = len(test_cases)
     return {
@@ -54,7 +55,7 @@ def main():
     # Konfigurasi A: Baseline Pure Semantic RAG (tanpa structured filter)
     baseline_engine = ChatbotEngine(
         chat_model="gemini-3.5-flash-lite",
-        fallback_models=["gemini-3.5-flash-lite", "gemini-flash-lite-latest"],
+        fallback_models=DEFAULT_FALLBACK_CHAIN,
         use_hybrid_filter=False,
     )
 
@@ -66,8 +67,10 @@ def main():
         use_hybrid_filter=True,
     )
 
-    res_a = run_benchmark("Konfigurasi A: Pure Semantic RAG (gemini-3.5-flash-lite)", baseline_engine, test_cases)
-    res_b = run_benchmark("Konfigurasi B: Hybrid RAG + Filter (gemini-3.5-flash-lite)", hybrid_engine, test_cases)
+    res_a = run_benchmark("Konfigurasi A: Pure Semantic RAG", baseline_engine, test_cases, delay_sec=4.5)
+    print("\nMenunggu 20 detik untuk reset kuota RPM sebelum Konfigurasi B...")
+    time.sleep(20)
+    res_b = run_benchmark("Konfigurasi B: Hybrid RAG + Filter", hybrid_engine, test_cases, delay_sec=6.0)
 
     print("\n=== HASIL BENCHMARK UNTUK TABEL README.md ===")
     print("| Konfigurasi Model | Akurasi Jawaban (%) | Akurasi Deteksi BQ (%) | Rata-rata Latensi (detik) |")
