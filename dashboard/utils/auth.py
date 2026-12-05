@@ -30,6 +30,8 @@ def login_form() -> None:
             section[data-testid="stSidebar"],
             [data-testid="stSidebar"],
             [data-testid="stSidebarNav"],
+            [data-testid="stSidebarCollapseButton"],
+            [data-testid="stExpandSidebarButton"],
             [data-testid="collapsedControl"] {
                 display: none !important;
             }
