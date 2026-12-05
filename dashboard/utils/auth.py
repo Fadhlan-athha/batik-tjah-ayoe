@@ -5,7 +5,7 @@ Credential hardcoded untuk MVP capstone (admin / bta2026).
 import streamlit as st
 
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "bta2026"
+ADMIN_PASSWORD = "asah2026"
 
 
 def check_authentication():
