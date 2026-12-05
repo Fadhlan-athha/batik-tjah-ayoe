@@ -37,21 +37,16 @@ h1, h2, h3 { font-family: 'Instrument Serif', Georgia, serif !important; color: 
 .stApp h1 { font-size: 44px !important; margin-top: 0 !important; margin-bottom: 8px !important; }
 .stApp h2 { font-size: 28px !important; margin-top: 24px !important; margin-bottom: 12px !important; }
 .stApp h3 { font-size: 20px !important; margin-top: 16px !important; margin-bottom: 8px !important; }
-[data-testid="stSidebar"] { background: #1A2238 !important; padding: 0 !important; border-right: 1px solid rgba(255,255,255,0.05) !important; overflow: hidden !important; }
-[data-testid="stSidebarContent"], [data-testid="stSidebarUserContent"] { overflow-y: hidden !important; overflow-x: hidden !important; }
-[data-testid="stSidebarHeader"] { height: 20px !important; min-height: 20px !important; padding: 4px 12px 0 12px !important; }
-[data-testid="stSidebarNav"] { display: none !important; }
-[data-testid="stSidebarUserContent"] { padding: 0 8px 12px 8px !important; }
-[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] { gap: 4px !important; }
-[data-testid="stSidebar"] [data-testid="stPageLink"] { margin: 0 !important; padding: 0 !important; }
-[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] { height: 36px !important; min-height: 36px !important; padding: 0 16px !important; margin: 0 8px !important; border-radius: 6px !important; display: flex !important; align-items: center !important; background: transparent !important; text-decoration: none !important; transition: background 0.2s ease !important; }
-[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover { background: rgba(184,106,78,0.14) !important; }
-[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] p, [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] span { font-family: 'DM Sans', -apple-system, sans-serif !important; font-size: 13.5px !important; font-weight: 400 !important; color: #CFCFD8 !important; line-height: 1.3 !important; margin: 0 !important; }
-[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover p, [data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover span { color: #FFFFFF !important; }
-[data-testid="stSidebar"] .stButton { padding: 0 8px !important; margin-top: 10px !important; }
-[data-testid="stSidebar"] .stButton > button { height: 36px !important; min-height: 36px !important; background: rgba(255,255,255,0.06) !important; color: #FAF8F3 !important; border: 1px solid rgba(255,255,255,0.18) !important; border-radius: 6px !important; padding: 0 16px !important; }
-[data-testid="stSidebar"] .stButton > button, [data-testid="stSidebar"] .stButton > button p, [data-testid="stSidebar"] .stButton > button span { font-family: 'DM Sans', -apple-system, sans-serif !important; font-size: 13px !important; font-weight: 500 !important; color: #FAF8F3 !important; margin: 0 !important; }
+[data-testid="stSidebar"] { background: #1A2238 !important; padding: 0 !important; border-right: 1px solid rgba(255,255,255,0.05) !important; }
+[data-testid="stSidebarContent"] { overflow-y: hidden !important; }
+[data-testid="stSidebar"] * { color: #FAF8F3 !important; }
+[data-testid="stSidebar"] a { color: #CFCFD8 !important; text-decoration: none !important; font-family: 'DM Sans', -apple-system, sans-serif !important; font-size: 14px !important; padding: 10px 16px !important; display: block !important; border-radius: 6px !important; transition: all 0.2s ease !important; }
+[data-testid="stSidebar"] a:hover { background: rgba(184,106,78,0.12) !important; color: #FFFFFF !important; }
+[data-testid="stSidebar"] .stButton { padding: 0 12px !important; }
+[data-testid="stSidebar"] .stButton > button { background: rgba(255,255,255,0.06) !important; color: #FAF8F3 !important; border: 1px solid rgba(255,255,255,0.16) !important; border-radius: 6px !important; font-family: 'DM Sans', -apple-system, sans-serif !important; font-size: 13px !important; font-weight: 500 !important; padding: 8px 16px !important; }
+[data-testid="stSidebar"] .stButton > button p { font-family: 'DM Sans', -apple-system, sans-serif !important; font-size: 13px !important; font-weight: 500 !important; color: #FAF8F3 !important; margin: 0 !important; }
 [data-testid="stSidebar"] .stButton > button:hover { background: #A74E5F !important; border-color: #A74E5F !important; color: #FFFFFF !important; transform: none !important; box-shadow: none !important; }
+[data-testid="stSidebarNav"] { display: none !important; }
 .main .block-container { padding-top: 32px !important; padding-bottom: 60px !important; padding-left: 40px !important; padding-right: 40px !important; max-width: 1400px !important; }
 .stButton > button, .stFormSubmitButton > button { background: #1A2238 !important; color: #FFFFFF !important; border: none !important; border-radius: 6px !important; font-family: 'DM Sans', sans-serif !important; font-weight: 500 !important; font-size: 14px !important; padding: 10px 20px !important; transition: all 0.2s ease !important; }
 .stButton > button:hover, .stFormSubmitButton > button:hover { background: #2A3450 !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,34,56,0.15); }
@@ -92,35 +87,38 @@ def render_sidebar(current_page: str = "home"):
 
     with st.sidebar:
         header_html = (
-            '<div style="padding:4px 8px 12px 8px;margin:0 8px 6px 8px;border-bottom:1px solid rgba(255,255,255,0.08);">'
+            '<div style="padding:24px 16px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);">'
             '<div style="font-family:\'Instrument Serif\',serif;font-size:22px;color:#FAF8F3;line-height:1;">Tjah Ayoe</div>'
-            '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#B86A4E;letter-spacing:0.3em;text-transform:uppercase;margin-top:5px;">ADMIN STUDIO</div>'
+            '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#B86A4E;letter-spacing:0.3em;text-transform:uppercase;margin-top:6px;">ADMIN STUDIO</div>'
             '</div>'
         )
         st.markdown(header_html, unsafe_allow_html=True)
 
+        st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
+
         for page_id, label, file_target in nav_items:
             if page_id == current_page:
                 active_html = (
-                    '<div style="height:36px;padding:0 16px;margin:0 8px;'
-                    'display:flex;align-items:center;'
+                    '<div style="padding:10px 16px;margin:4px 8px 10px 8px;'
                     'background:linear-gradient(90deg,rgba(184,106,78,0.25) 0%,transparent 100%);'
                     'color:#FFFFFF;border-left:3px solid #B86A4E;border-radius:4px;'
-                    'font-size:13.5px;line-height:1.3;font-weight:500;font-family:\'DM Sans\',sans-serif;">'
+                    'font-size:14px;font-weight:500;font-family:\'DM Sans\',sans-serif;">'
                     f'{label}</div>'
                 )
                 st.markdown(active_html, unsafe_allow_html=True)
             else:
                 st.page_link(file_target, label=label, use_container_width=True)
 
+        st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+
         if st.button("Logout", key=f"sidebar_logout_{current_page}", use_container_width=True):
             logout()
 
         footer_html = (
-            '<div style="padding:10px 8px 0 8px;border-top:1px solid rgba(255,255,255,0.08);'
-            'margin:8px 8px 0 8px;">'
+            '<div style="padding:16px;border-top:1px solid rgba(255,255,255,0.08);'
+            'margin-top:16px;">'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
-            'color:#8B8B9A;line-height:1.45;">'
+            'color:#8B8B9A;line-height:1.5;">'
             'Data Science Specialist<br>Tim A26-CS280 &middot; v1.0.0</div>'
             '</div>'
         )

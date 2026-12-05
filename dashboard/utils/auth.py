@@ -14,16 +14,25 @@ def _get_credentials() -> tuple[str, str]:
 
 
 def check_authentication() -> bool:
-    return bool(st.session_state.get("authenticated", False))
+    if st.session_state.get("authenticated", False):
+        if st.query_params.get("auth") != "1":
+            st.query_params["auth"] = "1"
+        return True
+
+    if st.query_params.get("auth") == "1":
+        st.session_state["authenticated"] = True
+        return True
+
+    return False
 
 
 def logout() -> None:
     st.session_state["authenticated"] = False
+    st.query_params.clear()
     st.rerun()
 
 
 def login_form() -> None:
-    # Sembunyikan sidebar kiri sepenuhnya hanya saat tampilan login aktif
     st.markdown(
         """
         <style>
@@ -90,6 +99,7 @@ def login_form() -> None:
                     and password_input == valid_pass
                 ):
                     st.session_state["authenticated"] = True
+                    st.query_params["auth"] = "1"
                     st.rerun()
                 else:
                     st.error("Username atau password tidak sesuai.")
