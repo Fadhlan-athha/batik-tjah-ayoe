@@ -3,7 +3,7 @@ import { useEffect } from "react";
 export default function LoginRedirect() {
   useEffect(() => {
     // Ganti URL ini dengan URL Streamlit yang lu dapet dari step C
-    window.location.href = "https://bta-dashboard-a26cs280.streamlit.app";
+    window.location.href = "https://batik-tjah-ayoe.streamlit.app";
   }, []);
 
   return (

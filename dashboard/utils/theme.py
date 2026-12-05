@@ -27,7 +27,6 @@ BTA_CHART_PALETTE = [
 
 def apply_bta_theme():
     """Inject CSS kustom untuk mendapat look editorial BTA."""
-    # CSS flat string tanpa indentasi berlebih agar tidak di-parse sebagai code block
     css = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,6 +41,9 @@ h1, h2, h3 { font-family: 'Instrument Serif', Georgia, serif !important; color: 
 [data-testid="stSidebar"] * { color: #FAF8F3 !important; }
 [data-testid="stSidebar"] a { color: #CFCFD8 !important; text-decoration: none !important; font-size: 14px !important; padding: 10px 16px !important; display: block !important; border-radius: 6px !important; transition: all 0.2s ease !important; }
 [data-testid="stSidebar"] a:hover { background: rgba(184,106,78,0.12) !important; color: #FFFFFF !important; }
+[data-testid="stSidebar"] .stButton { padding: 0 12px !important; }
+[data-testid="stSidebar"] .stButton > button { background: rgba(255,255,255,0.06) !important; color: #FAF8F3 !important; border: 1px solid rgba(255,255,255,0.16) !important; border-radius: 6px !important; font-size: 13px !important; font-weight: 500 !important; padding: 8px 16px !important; }
+[data-testid="stSidebar"] .stButton > button:hover { background: #A74E5F !important; border-color: #A74E5F !important; color: #FFFFFF !important; transform: none !important; box-shadow: none !important; }
 [data-testid="stSidebarNav"] { display: none !important; }
 .main .block-container { padding-top: 32px !important; padding-bottom: 60px !important; padding-left: 40px !important; padding-right: 40px !important; max-width: 1400px !important; }
 .stButton > button, .stFormSubmitButton > button { background: #1A2238 !important; color: #FFFFFF !important; border: none !important; border-radius: 6px !important; font-family: 'DM Sans', sans-serif !important; font-weight: 500 !important; font-size: 14px !important; padding: 10px 20px !important; transition: all 0.2s ease !important; }
@@ -67,9 +69,10 @@ header { background: transparent !important; }
 
 def render_sidebar(current_page: str = "home"):
     """
-    Render custom sidebar navigation dengan branding BTA.
-    Tanpa emoji - label text only agar clean.
+    Render custom sidebar navigation dengan branding BTA dan tombol Logout.
     """
+    from utils.auth import logout
+
     nav_items = [
         ("home",        "Home / Overview",     "Home.py"),
         ("katalog",     "Katalog Produk",      "pages/1_Katalog_Produk.py"),
@@ -81,7 +84,6 @@ def render_sidebar(current_page: str = "home"):
     ]
 
     with st.sidebar:
-        # Logo brand di top sidebar (flat single-line HTML)
         header_html = (
             '<div style="padding:24px 16px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);">'
             '<div style="font-family:\'Instrument Serif\',serif;font-size:22px;color:#FAF8F3;line-height:1;">Tjah Ayoe</div>'
@@ -90,13 +92,10 @@ def render_sidebar(current_page: str = "home"):
         )
         st.markdown(header_html, unsafe_allow_html=True)
 
-        # Spacing atas nav
         st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 
-        # Render tiap nav item
         for page_id, label, file_target in nav_items:
             if page_id == current_page:
-                # Item aktif dengan background accent dan border kiri
                 active_html = (
                     '<div style="padding:10px 16px;margin:0 8px 4px 8px;'
                     'background:linear-gradient(90deg,rgba(184,106,78,0.25) 0%,transparent 100%);'
@@ -106,16 +105,16 @@ def render_sidebar(current_page: str = "home"):
                 )
                 st.markdown(active_html, unsafe_allow_html=True)
             else:
-                # Link ke halaman lain
                 st.page_link(file_target, label=label, use_container_width=True)
 
-        # Spacing bawah
-        st.markdown('<div style="height:40px;"></div>', unsafe_allow_html=True)
+        st.markdown('<div style="height:28px;"></div>', unsafe_allow_html=True)
 
-        # Footer credit tim (flat HTML)
+        if st.button("Logout", key=f"sidebar_logout_{current_page}", use_container_width=True):
+            logout()
+
         footer_html = (
             '<div style="padding:16px;border-top:1px solid rgba(255,255,255,0.08);'
-            'margin-top:20px;">'
+            'margin-top:16px;">'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
             'color:#8B8B9A;line-height:1.5;">'
             'Data Science Specialist<br>Tim A26-CS280 &middot; v1.0.0</div>'

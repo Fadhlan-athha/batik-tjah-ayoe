@@ -34,12 +34,7 @@ render_sidebar(current_page="home")
 # =============================================================================
 # HEADER
 # =============================================================================
-col_crumb, col_action = st.columns([4, 1])
-with col_crumb:
-    render_breadcrumb("RINGKASAN EKSEKUTIF", "Home Overview")
-with col_action:
-    if st.button("Logout", key="btn_logout_home", use_container_width=True):
-        logout()
+render_breadcrumb("RINGKASAN EKSEKUTIF", "Home Overview")
 
 render_page_header(
     title_normal="Ringkasan operasional",
@@ -156,21 +151,24 @@ with col_alert:
         )
     else:
         for _, row in stok_tipis.iterrows():
-            nama_pendek = row["Nama"].split(" - ")[-1] if " - " in row["Nama"] else row["Nama"]
-            nama_pendek = nama_pendek[:40]
+            raw_nama = row["Nama"].split(" - ")[-1] if " - " in row["Nama"] else row["Nama"]
+            nama_utama = raw_nama.split(" | ")[0].strip()
+            if len(nama_utama) > 34:
+                nama_utama = nama_utama[:32].rstrip() + "..."
             item_html = (
                 '<div style="background:#FFFFFF;border:1px solid #EDE8DD;'
-                'padding:14px 18px;margin-bottom:10px;border-radius:8px;'
-                'display:flex;justify-content:space-between;align-items:center;">'
-                '<div style="flex:1;">'
+                'padding:14px 18px;margin-bottom:10px;border-radius:10px;'
+                'display:flex;justify-content:space-between;align-items:center;gap:12px;">'
+                '<div style="flex:1;min-width:0;">'
                 '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-                f'color:#1A2238;font-weight:500;">{nama_pendek}</div>'
+                f'color:#1A2238;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{nama_utama}</div>'
                 '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
                 f'color:#8B8B8B;margin-top:4px;">Motif {row["Motif"]} &middot; {row["Kategori"]}</div>'
                 '</div>'
-                '<div style="padding:4px 12px;background:#FBE8EC;color:#A74E5F;'
-                'border:1px solid #A74E5F;border-radius:999px;'
-                'font-size:11px;font-weight:500;white-space:nowrap;">'
+                '<div style="padding:5px 12px;background:#FBE8EC;color:#A74E5F;'
+                'border:1px solid #E5B8C2;border-radius:999px;flex-shrink:0;'
+                'font-family:\'DM Sans\',sans-serif;font-size:11px;font-weight:600;'
+                'white-space:nowrap;line-height:1.2;">'
                 f'Sisa {row["Stok_Dummy"]} pcs</div>'
                 '</div>'
             )

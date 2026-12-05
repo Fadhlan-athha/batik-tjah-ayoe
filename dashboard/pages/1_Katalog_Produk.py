@@ -114,15 +114,16 @@ st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 # RENDER TABLE dengan thumbnail GAMBAR
 # =============================================================================
 def status_badge(status: str) -> str:
+    base_style = (
+        "display:inline-block;white-space:nowrap;line-height:1.2;"
+        "padding:4px 12px;border-radius:999px;font-size:11px;font-weight:500;"
+    )
     if status == "Tersedia":
-        return ('<span style="color:#5E7A3F;background:#F0F5E8;border:1px solid #5E7A3F;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Tersedia</span>')
+        return f'<span style="color:#5E7A3F;background:#F0F5E8;border:1px solid #5E7A3F;{base_style}">Tersedia</span>'
     elif status == "Terbatas":
-        return ('<span style="color:#B86A4E;background:#FDF2E6;border:1px solid #B86A4E;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Terbatas</span>')
+        return f'<span style="color:#B86A4E;background:#FDF2E6;border:1px solid #B86A4E;{base_style}">Terbatas</span>'
     else:
-        return ('<span style="color:#A74E5F;background:#FBE8EC;border:1px solid #A74E5F;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Stok Tipis</span>')
+        return f'<span style="color:#A74E5F;background:#FBE8EC;border:1px solid #A74E5F;{base_style}">Stok Tipis</span>'
 
 
 if len(df_filtered) == 0:
