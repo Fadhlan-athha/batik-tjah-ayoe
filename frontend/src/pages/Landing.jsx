@@ -212,7 +212,7 @@ export default function Landing() {
                   to="/asisten"
                   className="font-body text-body-sm font-medium text-indigo-ink border-b border-indigo-ink pb-1 hover:text-biru-pesisir hover:border-biru-pesisir transition-colors"
                 >
-                  Tanya asisten kurasi
+                  Tanya Asisten Ayoe
                 </Link>
               </div>
 

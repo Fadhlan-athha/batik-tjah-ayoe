@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import { StaggerContainer, StaggerItem } from '../components/motion';
 import { CATEGORIES, PRODUCTS } from '../data/products';
 
 // Grup motif untuk filter chip - urutan dari klasik Solo ke varian pesisir
@@ -287,16 +286,13 @@ export default function Katalog() {
               </button>
             </div>
           ) : (
-            <StaggerContainer
-              stagger={0.06}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {filteredProducts.map((product) => (
-                <StaggerItem key={product.id} className="h-full">
+                <div key={product.id} className="h-full">
                   <ProductCard product={product} showMotif imageHeight="h-72" />
-                </StaggerItem>
+                </div>
               ))}
-            </StaggerContainer>
+            </div>
           )}
         </div>
       </section>

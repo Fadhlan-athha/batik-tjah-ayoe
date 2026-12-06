@@ -1,29 +1,48 @@
 // src/pages/DetailProduk.jsx
-//
-// Halaman Detail Produk - menampilkan 1 produk lengkap dengan:
-// - Hero image (yang berubah mengikuti varian warna kalau produk punya)
-// - Thumbnail gallery / Detail cards di bawah hero image (mengisi gap)
-// - Info produk kanan: nama, harga, varian, ukuran, qty, CTA
-// - Toast notification "produk masuk keranjang" (via CartContext)
-// - Tabs detail: Deskripsi, Size Chart, Perawatan, Pengiriman & Retur
-// - Rekomendasi alternatif (AI atau fallback)
-//
-// PERUBAHAN PENTING:
-// - Varian warna klik → gambar hero ganti (pakai getProductVariants)
-// - Tombol "Tambah ke Keranjang" TIDAK redirect lagi, hanya trigger toast
-// - Tombol "Simulasi Checkout" tetap redirect ke /checkout
-// - Gap di bawah hero image diisi thumbnail (kalau punya varian) atau
-//   mini cards detail produk (teknik, pewarna, bahan, motif)
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { RevealOnScroll, StaggerContainer, StaggerItem, FadeIn, SlideIn } from '../components/motion';
 import BatikArtwork from '../components/BatikArtwork';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { BRAND_KNOWLEDGE } from '../data/faq';
 import { formatRupiah, getProductImagePath, getProductVariants, PRODUCTS } from '../data/products';
 import { buildWhatsAppUrl, fetchSimilarProducts } from '../services/chatbotApi';
+
+const SIZE_CHART_ROWS = [
+  { size: 'S', ld: '96 cm', pinggang: '92 cm', bahu: '36 cm', panjang: '65 cm' },
+  { size: 'M', ld: '100 cm', pinggang: '94 cm', bahu: '38 cm', panjang: '67 cm' },
+  { size: 'L', ld: '104 cm', pinggang: '96 cm', bahu: '40 cm', panjang: '69 cm' },
+  { size: 'XL', ld: '108 cm', pinggang: '98 cm', bahu: '42 cm', panjang: '71 cm' },
+  { size: 'All Size', ld: '120 cm', pinggang: '—', bahu: '—', panjang: '70–77 cm' },
+];
+
+const CARE_CARDS = [
+  {
+    icon: 'water_drop',
+    step: '01 · PENCUCIAN',
+    title: 'Cuci Lembut dengan Lerak',
+    desc: 'Gunakan sabun khusus batik (lerak) atau sampo lembut dengan air dingin. Hindari pemutih dan mesin cuci agar serat serta warna batik tetap terjaga.',
+  },
+  {
+    icon: 'wb_twilight',
+    step: '02 · PENGERINGAN',
+    title: 'Anginkan di Tempat Teduh',
+    desc: 'Peras perlahan tanpa dipelintir, lalu jemur di area teduh yang tidak terkena sinar matahari langsung agar motif tidak cepat pudar.',
+  },
+  {
+    icon: 'iron',
+    step: '03 · PENYETRIKAAN',
+    title: 'Setrika Suhu Rendah',
+    desc: 'Lapisi permukaan kain batik dengan kain katun tipis sebelum disetrika menggunakan suhu rendah hingga sedang.',
+  },
+  {
+    icon: 'checkroom',
+    step: '04 · PENYIMPANAN',
+    title: 'Simpan Gantung & Kering',
+    desc: 'Gunakan gantungan berlapis di lemari kering berventilasi baik untuk menjaga siluet potongan blus, vest, maupun kebaya.',
+  },
+];
 
 export default function DetailProduk() {
   const { slug } = useParams();
@@ -32,14 +51,11 @@ export default function DetailProduk() {
 
   const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
 
-  // Dapatkan opsi warna & ukuran dari field product
   const colorOptions = product.color.split(',').map((c) => c.trim());
   const sizeOptions = product.size.includes(',')
     ? product.size.split(',').map((s) => s.trim())
     : [product.size];
 
-  // Dapatkan multi-image variants (ID001 & ID011 saja yang punya)
-  // Returns null kalau produk tidak punya varian image, array kalau punya
   const imageVariants = useMemo(() => getProductVariants(product), [product]);
 
   const [selectedColor, setSelectedColor] = useState(colorOptions[0]);
@@ -49,9 +65,20 @@ export default function DetailProduk() {
   const [similarProducts, setSimilarProducts] = useState([]);
   const [isAiSimilar, setIsAiSimilar] = useState(false);
 
-  // Resolve image berdasarkan warna yang dipilih
-  // Kalau produk punya image variants, cari yang color-nya match
-  // Kalau tidak, pakai default image dari getProductImagePath
+  const tabsSectionRef = useRef(null);
+
+  const handleOpenSizeChart = () => {
+    setActiveTab('sizechart');
+    requestAnimationFrame(() => {
+      if (!tabsSectionRef.current) return;
+      if (window.__lenis) {
+        window.__lenis.scrollTo(tabsSectionRef.current, { offset: -100 });
+      } else {
+        tabsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
   const activeImage = useMemo(() => {
     if (imageVariants) {
       const matchedVariant = imageVariants.find((v) => v.color === selectedColor);
@@ -60,8 +87,25 @@ export default function DetailProduk() {
     return getProductImagePath(product);
   }, [imageVariants, selectedColor, product]);
 
-  // Reset state saat produk berubah (user navigasi ke produk lain)
+  const scrollToTopInstant = () => {
+    if (window.__lenis) {
+      window.__lenis.scrollTo(0, { immediate: true, force: true });
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+
+    document.querySelectorAll('div, main, section').forEach((el) => {
+      if (el.scrollTop > 0) {
+        el.scrollTop = 0;
+      }
+    });
+  };
+
   useEffect(() => {
+    scrollToTopInstant();
+    const rafId = requestAnimationFrame(scrollToTopInstant);
+
     const nextColors = product.color.split(',').map((c) => c.trim());
     const nextSizes = product.size.includes(',')
       ? product.size.split(',').map((s) => s.trim())
@@ -92,10 +136,10 @@ export default function DetailProduk() {
 
     return () => {
       isMounted = false;
+      cancelAnimationFrame(rafId);
     };
-  }, [product.id, product.color, product.size, product.category, product.price]);
+  }, [slug, product.id, product.color, product.size, product.category, product.price]);
 
-  // Handler "Tambah ke Keranjang" - TIDAK redirect, hanya trigger toast
   const handleAddToCart = () => {
     addToCart(product, { color: selectedColor, size: selectedSize, quantity });
     showToast({
@@ -109,14 +153,13 @@ export default function DetailProduk() {
     });
   };
 
-  // Handler "Simulasi Checkout" - add to cart + redirect ke /checkout
   const handleBuyNow = () => {
     addToCart(product, { color: selectedColor, size: selectedSize, quantity });
     navigate('/checkout');
   };
 
   const whatsappConfirmLink = buildWhatsAppUrl(
-    `Halo Admin Batik Tjah Ayoe, saya ingin konfirmasi ketersediaan stok riil untuk produk ${product.name} (${product.id}) varian warna ${selectedColor} ukuran ${selectedSize}.`
+    `Halo Admin Batik Tjah Ayoe, saya ingin konfirmasi ketersediaan stok untuk produk ${product.name} (${product.id}) varian warna ${selectedColor} ukuran ${selectedSize}.`
   );
 
   return (
@@ -139,7 +182,6 @@ export default function DetailProduk() {
         <section className="pt-gutter-xl pb-section-lg grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl lg:gap-section-md items-start">
           {/* KIRI: Hero Image + Thumbnail Gallery / Detail Cards */}
           <div className="flex flex-col gap-gutter-md">
-            {/* Hero image (ganti sesuai selectedColor kalau punya varian) */}
             <div className="relative h-[480px] md:h-[580px] rounded-sm overflow-hidden">
               <BatikArtwork product={product} imageOverride={activeImage} />
               <span className="absolute top-6 left-6 inline-flex items-center gap-gutter-sm rounded-full bg-paper-white px-gutter-md py-gutter-sm font-label text-label-md text-indigo-ink">
@@ -156,10 +198,6 @@ export default function DetailProduk() {
               </div>
             </div>
 
-            {/* ============================================================
-                THUMBNAIL GALLERY (hanya muncul kalau produk punya varian warna)
-                Clickable thumbnails untuk ganti selectedColor langsung dari sini
-                ============================================================ */}
             {imageVariants && imageVariants.length > 1 && (
               <div className="flex flex-col gap-gutter-sm">
                 <span className="font-label text-label-md text-ink-muted tracking-wider">
@@ -201,11 +239,6 @@ export default function DetailProduk() {
               </div>
             )}
 
-            {/* ============================================================
-                DETAIL CARDS (hanya muncul kalau produk TIDAK punya varian warna)
-                Mini cards info teknik/pewarna/material/motif biar gap ga kosong
-                ============================================================ */}
-            {/* Detail cards grid 2x2 - mengisi gap kolom kiri utk produk tanpa varian image */}
             {!imageVariants && (
               <div className="grid grid-cols-2 gap-gutter-md">
                 <div className="rounded-sm border border-warm-stone-1 bg-paper-white p-gutter-lg flex flex-col gap-gutter-xs">
@@ -246,10 +279,9 @@ export default function DetailProduk() {
                 </div>
               </div>
             )}
-
           </div>
 
-          {/* KANAN: Info Produk (tetap seperti design asli) */}
+          {/* KANAN: Info Produk */}
           <div className="flex flex-col">
             <span className="font-label text-label-md text-sogan-clay-text mb-gutter-sm">
               {product.category.toUpperCase()} · KOLEKSI {product.collection.toUpperCase()}
@@ -270,7 +302,7 @@ export default function DetailProduk() {
               >
                 {product.isPreOrder
                   ? `Pre-Order 21 Hari (Estimasi slot demo: ${product.stock})`
-                  : `Ready Stock (Estimasi demo: ${product.stock} pcs)`}
+                  : `Ready Stock (${product.stock} pcs)`}
               </span>
               <span className="font-body text-caption text-ink-muted">·</span>
               <a
@@ -279,7 +311,7 @@ export default function DetailProduk() {
                 rel="noreferrer"
                 className="font-body text-caption text-biru-pesisir hover:underline"
               >
-                Cek stok riil WA ↗
+                Cek stok via WA ↗
               </a>
             </div>
 
@@ -289,7 +321,6 @@ export default function DetailProduk() {
               </span>
             </div>
 
-            {/* Pilihan Warna - saat diklik, gambar hero di kiri ikut berubah */}
             <div className="flex flex-col gap-gutter-sm mb-gutter-lg">
               <span className="font-body text-caption font-medium text-indigo-ink">Varian Warna</span>
               <div className="flex flex-wrap gap-gutter-sm">
@@ -310,13 +341,12 @@ export default function DetailProduk() {
               </div>
             </div>
 
-            {/* Pilihan Ukuran */}
             <div className="flex flex-col gap-gutter-sm mb-gutter-lg">
               <div className="flex items-center justify-between">
                 <span className="font-body text-caption font-medium text-indigo-ink">Ukuran</span>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('sizechart')}
+                  onClick={handleOpenSizeChart}
                   className="font-body text-label-md text-biru-pesisir hover:underline"
                 >
                   Lihat Size Chart (cm)
@@ -340,7 +370,6 @@ export default function DetailProduk() {
               </div>
             </div>
 
-            {/* Kuantitas & Tombol Tambah Keranjang (tidak redirect, trigger toast) */}
             <div className="grid grid-cols-[140px_1fr] gap-gutter-sm mb-gutter-md">
               <div className="h-12 rounded-full border border-warm-stone-1 px-gutter-sm flex items-center justify-between">
                 <button
@@ -370,14 +399,13 @@ export default function DetailProduk() {
               </button>
             </div>
 
-            {/* Simulasi Checkout (redirect ke /checkout) + Shopee (external) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm mb-gutter-md">
               <button
                 type="button"
                 onClick={handleBuyNow}
                 className="h-12 rounded-full border border-indigo-ink text-indigo-ink font-body text-body-sm font-medium flex items-center justify-center hover:bg-indigo-ink hover:text-paper-white transition-colors"
               >
-                Simulasi Checkout
+                Beli Sekarang
               </button>
               <a
                 href={product.shopeeLink}
@@ -401,7 +429,7 @@ export default function DetailProduk() {
                 CATATAN PRE-ORDER & KONFIRMASI STOK
               </span>
               <p className="font-body text-caption text-ink-muted">
-                {BRAND_KNOWLEDGE.preOrderInfo} Untuk kepastian stok riil dan pemesanan ukuran custom, silakan hubungi admin via{' '}
+                {BRAND_KNOWLEDGE.preOrderInfo} Untuk kepastian stok dan pemesanan ukuran custom, silakan hubungi admin via{' '}
                 <a
                   href={whatsappConfirmLink}
                   target="_blank"
@@ -417,7 +445,7 @@ export default function DetailProduk() {
         </section>
 
         {/* Tabs Detail */}
-        <section className="pb-section-lg">
+        <section ref={tabsSectionRef} id="detail-tabs" className="pb-section-lg scroll-mt-24">
           <div className="flex items-center gap-gutter-xl border-b border-warm-stone-1 mb-gutter-xl overflow-x-auto">
             {[
               { id: 'deskripsi', label: 'Deskripsi Produk' },
@@ -440,12 +468,224 @@ export default function DetailProduk() {
             ))}
           </div>
 
-          <div className="font-body text-body-md text-ink-muted max-w-3xl leading-relaxed">
-            {activeTab === 'deskripsi' && <p>{product.description}</p>}
-            {activeTab === 'sizechart' && <p>{BRAND_KNOWLEDGE.sizeChart}</p>}
-            {activeTab === 'perawatan' && <p>{BRAND_KNOWLEDGE.careGuide}</p>}
-            {activeTab === 'retur' && <p>{BRAND_KNOWLEDGE.returnPolicy}</p>}
-          </div>
+          {/* TAB 1: DESKRIPSI PRODUK */}
+          {activeTab === 'deskripsi' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+                <span className="font-label text-label-md text-sogan-clay-text">
+                  KARAKTERISTIK &amp; CERITA KARYA
+                </span>
+                <p className="font-body text-body-md text-indigo-ink leading-relaxed">
+                  {product.description}
+                </p>
+                <div className="rounded-sm border-l-2 border-sogan-clay bg-warm-stone-1/50 px-gutter-lg py-gutter-md">
+                  <p className="font-body text-caption text-ink-muted leading-relaxed">
+                    Dikerjakan secara teliti oleh perajin Batik Tjah Ayoe dengan memperhatikan kenyamanan jatuhnya bahan, ketajaman pola motif, serta detail jahitan butik untuk acara formal maupun kasual elegan.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-sm bg-paper-white border border-warm-stone-1 p-gutter-lg flex flex-col gap-gutter-md">
+                <span className="font-label text-label-md text-ink-muted">
+                  RINGKASAN SPESIFIKASI
+                </span>
+                <dl className="grid grid-cols-2 gap-x-gutter-md gap-y-gutter-md border-t border-warm-stone-1 pt-gutter-md">
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Motif</dt>
+                    <dd className="font-body text-caption font-medium text-indigo-ink mt-0.5">
+                      {product.motif}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Teknik</dt>
+                    <dd className="font-body text-caption font-medium text-indigo-ink mt-0.5">
+                      {product.technique}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Material</dt>
+                    <dd className="font-body text-caption font-medium text-indigo-ink mt-0.5">
+                      {product.material}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Pewarna</dt>
+                    <dd className="font-body text-caption font-medium text-indigo-ink mt-0.5">
+                      {product.dyeType}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Koleksi</dt>
+                    <dd className="font-body text-caption font-medium text-indigo-ink mt-0.5">
+                      {product.collection}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-label-md text-ink-muted">Ketersediaan</dt>
+                    <dd className="font-body text-caption font-medium text-biru-pesisir mt-0.5">
+                      {product.isPreOrder ? 'Pre-Order (21 Hari)' : 'Ready Stock'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: SIZE CHART (CM) */}
+          {activeTab === 'sizechart' && (
+            <div className="flex flex-col gap-gutter-md max-w-4xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="font-label text-label-md text-sogan-clay-text">
+                  SIZE CHART PEREMPUAN — STANDAR BATIK RIANA KESUMA
+                </span>
+                <span className="font-body text-label-md text-ink-muted">
+                  Toleransi pengukuran ±1–2 cm
+                </span>
+              </div>
+
+              <div className="overflow-x-auto rounded-sm border border-warm-stone-1 bg-paper-white">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-warm-stone-1/70 border-b border-warm-stone-1 font-label text-label-md text-indigo-ink">
+                      <th className="py-3.5 px-5">Ukuran</th>
+                      <th className="py-3.5 px-5">Lingkar Dada (LD)</th>
+                      <th className="py-3.5 px-5">Lingkar Pinggang</th>
+                      <th className="py-3.5 px-5">Lebar Bahu</th>
+                      <th className="py-3.5 px-5">Panjang Baju</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-warm-stone-1 font-body text-caption">
+                    {SIZE_CHART_ROWS.map((row) => (
+                      <tr key={row.size} className="hover:bg-warm-stone-1/40 transition-colors">
+                        <td className="py-3.5 px-5 font-medium text-indigo-ink">{row.size}</td>
+                        <td className="py-3.5 px-5 text-ink-muted tabular-nums">{row.ld}</td>
+                        <td className="py-3.5 px-5 text-ink-muted tabular-nums">{row.pinggang}</td>
+                        <td className="py-3.5 px-5 text-ink-muted tabular-nums">{row.bahu}</td>
+                        <td className="py-3.5 px-5 text-ink-muted tabular-nums">{row.panjang}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rounded-sm bg-warm-stone-1/60 border border-warm-stone-1 p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="font-body text-caption text-ink-muted">
+                  <strong className="font-medium text-indigo-ink">Ukuran Khusus:</strong> Tersedia juga ukuran{' '}
+                  <span className="text-indigo-ink font-medium">XS</span>,{' '}
+                  <span className="text-indigo-ink font-medium">3L</span>, serta layanan{' '}
+                  <span className="text-biru-pesisir font-medium">Custom / Request by PO</span>.
+                </p>
+                <a
+                  href={whatsappConfirmLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-body text-caption font-medium text-biru-pesisir hover:underline whitespace-nowrap"
+                >
+                  Konsultasi ukuran via WA ↗
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: PANDUAN PERAWATAN */}
+          {activeTab === 'perawatan' && (
+            <div className="flex flex-col gap-gutter-lg">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+                {CARE_CARDS.map((card) => (
+                  <div
+                    key={card.step}
+                    className="rounded-sm bg-paper-white border border-warm-stone-1 p-gutter-lg flex flex-col gap-gutter-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-label text-label-md text-sogan-clay-text">
+                        {card.step}
+                      </span>
+                      <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                        {card.icon}
+                      </span>
+                    </div>
+                    <h3 className="font-headline text-body-md font-medium text-indigo-ink mt-1">
+                      {card.title}
+                    </h3>
+                    <p className="font-body text-caption text-ink-muted leading-relaxed">
+                      {card.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-sm bg-warm-stone-1/60 border border-warm-stone-1 p-gutter-md">
+                <p className="font-body text-caption text-ink-muted leading-relaxed">
+                  <strong className="font-medium text-indigo-ink">Catatan Perawatan Resmi:</strong>{' '}
+                  {BRAND_KNOWLEDGE.careGuide}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: PENGIRIMAN & RETUR */}
+          {activeTab === 'retur' && (
+            <div className="flex flex-col gap-gutter-lg max-w-4xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <div className="rounded-sm bg-paper-white border border-warm-stone-1 p-gutter-lg flex flex-col gap-gutter-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-md text-sogan-clay-text">
+                      PENGEMASAN &amp; PENGIRIMAN
+                    </span>
+                    <span className="material-symbols-outlined text-title-md text-sogan-clay-text" aria-hidden="true">
+                      local_shipping
+                    </span>
+                  </div>
+                  <h3 className="font-headline text-title-sm text-indigo-ink">
+                    Estimasi Proses Pesanan
+                  </h3>
+                  <ul className="font-body text-caption text-ink-muted space-y-2 leading-relaxed mt-1">
+                    <li>
+                      <strong className="text-indigo-ink font-medium">Ready Stock:</strong> Diproses dan dikirim dalam 1–2 hari kerja setelah konfirmasi.
+                    </li>
+                    <li>
+                      <strong className="text-indigo-ink font-medium">Pre-Order (PO):</strong> Dijahit khusus dengan estimasi waktu pengerjaan 21 hari kerja.
+                    </li>
+                    <li>
+                      Dikemas rapi menggunakan kotak pelindung kain eksklusif Batik Tjah Ayoe.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-sm bg-paper-white border border-warm-stone-1 p-gutter-lg flex flex-col gap-gutter-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-md text-biru-pesisir">
+                      GARANSI &amp; PENUKARAN
+                    </span>
+                    <span className="material-symbols-outlined text-title-md text-biru-pesisir" aria-hidden="true">
+                      published_with_changes
+                    </span>
+                  </div>
+                  <h3 className="font-headline text-title-sm text-indigo-ink">
+                    Ketentuan Retur &amp; Tukar Ukuran
+                  </h3>
+                  <ul className="font-body text-caption text-ink-muted space-y-2 leading-relaxed mt-1">
+                    <li>
+                      Sertakan video unboxing tanpa jeda untuk klaim kerusakan atau ketidaksesuaian pesanan.
+                    </li>
+                    <li>
+                      Produk dalam kondisi belum dicuci, belum dipakai, serta label/tag masih terpasang utuh.
+                    </li>
+                    <li>
+                      Hubungi admin WhatsApp untuk pengecekan ketersediaan stok ukuran pengganti.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="rounded-sm bg-warm-stone-1/60 border border-warm-stone-1 p-gutter-md">
+                <p className="font-body text-caption text-ink-muted leading-relaxed">
+                  <strong className="font-medium text-indigo-ink">Kebijakan Resmi Toko:</strong>{' '}
+                  {BRAND_KNOWLEDGE.returnPolicy}
+                </p>
+              </div>
+            </div>
+          )}
         </section>
       </div>
 
@@ -455,17 +695,14 @@ export default function DetailProduk() {
             <h2 className="font-headline text-headline-sm text-indigo-ink">
               <em className="italic text-biru-pesisir">Alternatif serupa</em> dalam range harga ±20%
             </h2>
-            {isAiSimilar && (
-              <span className="rounded-full bg-paper-white px-gutter-md py-1 font-label text-label-md text-biru-pesisir">
-                Rekomendasi AI · Weighted Similarity
-              </span>
-            )}
           </div>
 
-          <StaggerContainer stagger={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
             {similarProducts.map((item) => (
-              <StaggerItem key={item.id} className="h-full">
-              <div className="rounded-sm bg-paper-white p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <div
+                key={item.id}
+                className="rounded-sm bg-paper-white p-gutter-md flex flex-col justify-between gap-gutter-sm h-full"
+              >
                 <ProductCard product={item} imageHeight="h-64" />
                 {item.alasanRekomendasi && (
                   <p className="font-body text-[11px] text-biru-pesisir border-t border-warm-stone-1 pt-2">
@@ -473,9 +710,8 @@ export default function DetailProduk() {
                   </p>
                 )}
               </div>
-              </StaggerItem>
             ))}
-          </StaggerContainer>
+          </div>
         </div>
       </section>
     </>

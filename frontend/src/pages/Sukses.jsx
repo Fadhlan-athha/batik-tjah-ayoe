@@ -1,28 +1,99 @@
-// src/pages/Sukses.jsx
-//
-// Halaman Sukses - step 3 (terakhir) dari flow belanja.
-// Menampilkan konfirmasi pesanan, instruksi pembayaran BCA VA,
-// alamat pengiriman, dan daftar item yang dipesan.
-//
-// PERBAIKAN DARI VERSI SEBELUMNYA:
-// - Gambar item diambil dari lastOrder.items yang punya field image (bukan PRODUCTS[1] yang tidak punya)
-// - Fallback kalau lastOrder kosong: tampilkan placeholder, bukan produk acak dari PRODUCTS
-
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { formatRupiah, getProductImagePath, PRODUCTS } from '../data/products';
+
+// Generator matriks QR 25x25 deterministik berbasis SVG (tanpa dependency eksternal)
+function generateQrModules(seedText) {
+  const size = 25;
+  const grid = Array.from({ length: size }, () => Array(size).fill(false));
+  const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const placeFinder = (startRow, startCol) => {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const rr = startRow + r;
+        const cc = startCol + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        reserved[rr][cc] = true;
+        const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+        const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+        const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[rr][cc] = inOuter && (onBorder || inCore);
+      }
+    }
+  };
+
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i++) {
+    reserved[6][i] = true;
+    reserved[i][6] = true;
+    grid[6][i] = i % 2 === 0;
+    grid[i][6] = i % 2 === 0;
+  }
+
+  // Hash seed string untuk mengisi modul data
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (reserved[r][c]) continue;
+      hash ^= (r * 31 + c * 17) ^ (hash >>> 13);
+      hash = Math.imul(hash, 1597334677);
+      grid[r][c] = ((hash >>> 24) & 1) === 1;
+    }
+  }
+
+  return grid;
+}
+
+function QrisSvg({ value }) {
+  const modules = useMemo(() => generateQrModules(value), [value]);
+  const size = modules.length;
+
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      className="w-36 h-36 sm:w-40 sm:h-40 shrink-0 block"
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label="Kode QR Pembayaran QRIS Batik Tjah Ayoe"
+    >
+      <rect width={size} height={size} fill="#FAF8F3" />
+      {modules.map((row, r) =>
+        row.map((dark, c) =>
+          dark ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#1A2238" /> : null
+        )
+      )}
+    </svg>
+  );
+}
 
 export default function Sukses() {
   const { lastOrder } = useCart();
   const [copied, setCopied] = useState(false);
 
-  const vaNumber = '8808 2611 2574 2178';
+  const orderNumber = lastOrder?.orderNumber || 'BTA-20261130-DEMO';
+  const paymentMethod = lastOrder?.paymentMethod || 'BCA Virtual Account';
   const customerName = lastOrder?.customer?.firstName || 'Dewi';
   const totalAmount = lastOrder?.grandTotal || 1423500;
 
-  // Order items dari lastOrder (yang sudah punya field image dari CartContext)
-  // Fallback kalau empty: 2 produk pertama + resolve image path-nya dulu
+  const isQris = paymentMethod === 'QRIS';
+  const isEwallet = paymentMethod === 'GoPay / OVO / ShopeePay';
+  const isCreditCard = paymentMethod === 'Kartu Kredit';
+
+  const vaNumber = '8808 2611 2574 2178';
+  const nmidCode = 'ID10261125742178';
+  const ewalletCode = `BTA-${orderNumber.replace('BTA-', '')}`;
+
   const orderItems = lastOrder?.items?.length
     ? lastOrder.items
     : PRODUCTS.slice(0, 2).map((p) => ({
@@ -33,11 +104,19 @@ export default function Sukses() {
         quantity: 1,
       }));
 
-  const handleCopy = () => {
-    navigator.clipboard?.writeText(vaNumber.replace(/\s+/g, ''));
+  const handleCopy = (textToCopy) => {
+    navigator.clipboard?.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const heroSubtitle = isQris
+    ? 'Pesanan Anda sedang diproses. Kode QRIS sudah terkirim ke email dan WhatsApp — pindai dalam 24 jam untuk dikerjakan pengrajin kami.'
+    : isEwallet
+    ? 'Pesanan Anda sedang diproses. Kode pembayaran e-wallet sudah terkirim ke email dan WhatsApp — selesaikan pembayaran dalam 24 jam.'
+    : isCreditCard
+    ? 'Pembayaran kartu kredit Anda telah terverifikasi. Pesanan segera diteruskan ke workshop pengrajin Batik Tjah Ayoe.'
+    : 'Pesanan Anda sedang diproses. Nomor VA BCA sudah terkirim ke email dan WhatsApp — bayar dalam 24 jam untuk dikerjakan pengrajin kami.';
 
   return (
     <div className="max-w-5xl w-full mx-auto px-gutter-lg md:px-section-md py-section-md">
@@ -56,53 +135,107 @@ export default function Sukses() {
           </svg>
         </div>
         <span className="font-label text-label-md text-sogan-clay-text mb-gutter-md tabular-nums">
-          PESANAN #{lastOrder?.orderNumber || 'BTA-20261130-DEMO'}
+          PESANAN #{orderNumber}
         </span>
         <h1 className="font-display text-display-lg-mobile md:text-display-lg text-indigo-ink mb-gutter-md">
           Terima kasih, <em className="italic text-biru-pesisir">{customerName}.</em>
         </h1>
         <p className="font-body text-body-lg text-ink-muted max-w-xl">
-          Pesanan Anda sedang diproses. Nomor VA BCA sudah terkirim ke email dan WhatsApp — bayar dalam 24 jam untuk dikerjakan pengrajin kami.
+          {heroSubtitle}
         </p>
       </section>
 
       {/* Grid 2 kolom: Instruksi pembayaran + Info pengiriman */}
       <section className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-gutter-xl mb-12">
-        {/* KIRI: Instruksi pembayaran dengan BCA VA */}
+        {/* KIRI: Instruksi pembayaran dinamis */}
         <div className="rounded-sm bg-indigo-ink text-paper-white p-gutter-xl flex flex-col justify-between gap-gutter-lg">
           <span className="font-label text-label-md text-warm-stone-2 tracking-wider">
-            INSTRUKSI PEMBAYARAN · {lastOrder?.paymentMethod || 'BCA VA'}
+            INSTRUKSI PEMBAYARAN · {paymentMethod.toUpperCase()}
           </span>
 
-          {/* VA Number dengan tombol salin */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pb-gutter-lg border-b border-ink-muted">
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-md text-warm-stone-2">Nomor Virtual Account</span>
-              <span className="font-display text-headline-sm text-paper-white tracking-wider tabular-nums">
-                {vaNumber}
+          {/* KONTEN UTAMA SESUAI METODE PEMBAYARAN */}
+          {(isQris || isEwallet) && (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-gutter-lg pb-gutter-lg border-b border-ink-muted">
+              <div className="rounded-sm bg-paper-white p-3 shrink-0">
+                <QrisSvg value={`${orderNumber}-${paymentMethod}-${totalAmount}`} />
+              </div>
+
+              <div className="flex flex-col gap-gutter-sm flex-1 min-w-0">
+                <span className="inline-block self-start rounded-full bg-paper-white/10 px-3 py-0.5 font-label text-label-md text-warm-stone-2">
+                  {isQris ? 'QRIS STANDAR NASIONAL' : 'SCAN VIA APLIKASI E-WALLET'}
+                </span>
+                <p className="font-headline text-title-sm text-paper-white leading-snug">
+                  Batik Tjah Ayoe Official
+                </p>
+                <p className="font-body text-label-md text-warm-stone-2 leading-relaxed">
+                  {isQris
+                    ? 'Pindai kode QR menggunakan GoPay, OVO, DANA, ShopeePay, atau aplikasi mobile banking apa pun.'
+                    : 'Buka aplikasi GoPay, OVO, atau ShopeePay lalu pindai kode QR atau masukkan kode bayar berikut:'}
+                </p>
+                <div className="flex flex-wrap items-center gap-gutter-sm pt-1">
+                  <span className="font-body text-label-md text-warm-stone-2 tabular-nums">
+                    {isQris ? `NMID: ${nmidCode}` : `Kode: ${ewalletCode}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(isQris ? nmidCode : ewalletCode)}
+                    className="rounded-full bg-nyonya-rose text-indigo-ink px-3 py-1 font-body text-label-md font-medium hover:bg-paper-white transition-colors"
+                  >
+                    {copied ? 'Tersalin ✓' : isQris ? 'Salin NMID' : 'Salin Kode'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isCreditCard && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pb-gutter-lg border-b border-ink-muted">
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-md text-warm-stone-2">Otorisasi Kartu</span>
+                <span className="font-display text-headline-sm text-paper-white tracking-wider tabular-nums">
+                  •••• •••• •••• 4242
+                </span>
+              </div>
+              <span className="self-start sm:self-auto rounded-full bg-hijau-daun text-paper-white px-gutter-md py-gutter-sm font-body text-label-md font-medium">
+                Terverifikasi ✓
               </span>
             </div>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="self-start sm:self-auto rounded-full bg-nyonya-rose text-indigo-ink px-gutter-md py-gutter-sm font-body text-label-md font-medium hover:bg-paper-white transition-colors"
-            >
-              {copied ? 'Tersalin ✓' : 'Salin'}
-            </button>
-          </div>
+          )}
 
-          {/* Jumlah transfer + batas waktu */}
+          {!isQris && !isEwallet && !isCreditCard && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pb-gutter-lg border-b border-ink-muted">
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-label-md text-warm-stone-2">Nomor Virtual Account</span>
+                <span className="font-display text-headline-sm text-paper-white tracking-wider tabular-nums">
+                  {vaNumber}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(vaNumber.replace(/\s+/g, ''))}
+                className="self-start sm:self-auto rounded-full bg-nyonya-rose text-indigo-ink px-gutter-md py-gutter-sm font-body text-label-md font-medium hover:bg-paper-white transition-colors"
+              >
+                {copied ? 'Tersalin ✓' : 'Salin'}
+              </button>
+            </div>
+          )}
+
+          {/* Jumlah pembayaran + batas waktu */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-md text-warm-stone-2">Jumlah transfer</span>
+              <span className="font-body text-label-md text-warm-stone-2">
+                {isCreditCard ? 'Total dibayar' : isQris || isEwallet ? 'Total pembayaran' : 'Jumlah transfer'}
+              </span>
               <span className="font-display text-title-lg text-paper-white tabular-nums">
                 {formatRupiah(totalAmount)}
               </span>
             </div>
             <div className="flex flex-col sm:text-right gap-gutter-xs">
-              <span className="font-body text-label-md text-warm-stone-2">Batas waktu</span>
+              <span className="font-body text-label-md text-warm-stone-2">
+                {isCreditCard ? 'Status' : 'Batas waktu'}
+              </span>
               <span className="font-body text-body-sm font-medium text-nyonya-rose tabular-nums">
-                24 Jam dari sekarang
+                {isCreditCard ? 'Lunas · Diproses' : '24 Jam dari sekarang'}
               </span>
             </div>
           </div>
@@ -132,7 +265,6 @@ export default function Sukses() {
             <span className="font-label text-label-md text-ink-muted tracking-wider">ITEM</span>
             {orderItems.map((item, i) => (
               <div key={item.key || i} className="flex items-center gap-gutter-sm">
-                {/* Gambar item dengan fallback placeholder */}
                 <div className="h-16 w-14 shrink-0 rounded-sm bg-indigo-ink overflow-hidden">
                   {item.image ? (
                     <img
