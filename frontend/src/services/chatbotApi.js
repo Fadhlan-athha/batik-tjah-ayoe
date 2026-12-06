@@ -136,3 +136,44 @@ export async function askChatbotApi({ message, messages = [], activeProductId = 
     clearTimeout(timeoutId);
   }
 }
+
+export async function submitOrderApi(orderPayload) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        order_number: orderPayload.orderNumber,
+        customer: orderPayload.customer,
+        items: orderPayload.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          color: item.color,
+          size: item.size,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        payment_method: orderPayload.paymentMethod,
+        shipping_option: orderPayload.shippingOption,
+        summary: orderPayload.summary,
+        grand_total: orderPayload.grandTotal,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return { ok: false };
+    }
+    const data = await response.json();
+    return { ok: true, order: data.order };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}

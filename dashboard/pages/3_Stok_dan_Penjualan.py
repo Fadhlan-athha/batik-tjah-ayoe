@@ -1,15 +1,26 @@
 """
-Halaman Stok & Penjualan - Simulasi performa penjualan dan perputaran stok.
-SEMUA DATA DUMMY untuk prototipe. Banner besar di atas untuk tegaskan.
+Halaman Stok & Penjualan - Pemantauan Penjualan & Pesanan Masuk (Real-Time).
 """
+from collections import Counter
 import streamlit as st
-import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 from utils.auth import check_authentication, login_form
 from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb, BTA_CHART_PALETTE
-from utils.data_loader import generate_dummy_metrics, format_rupiah_short
-from utils.components import render_page_header, render_section_title, get_plotly_layout_defaults, render_kpi_card
+from utils.data_loader import (
+    format_rupiah,
+    format_rupiah_short,
+    fetch_live_orders,
+    update_live_order_status,
+    delete_live_order,
+)
+from utils.components import (
+    render_page_header,
+    render_section_title,
+    get_plotly_layout_defaults,
+    render_kpi_card,
+)
 
 st.set_page_config(page_title="Stok & Penjualan - Tjah Ayoe", page_icon="◈", layout="wide")
 apply_bta_theme()
@@ -19,215 +30,270 @@ if not check_authentication():
     st.stop()
 
 render_sidebar(current_page="stok")
+render_breadcrumb("OPERASIONAL", "Stok & Penjualan")
 
-# Breadcrumb saja (tanpa badge pojok yang suka tabrakan)
-render_breadcrumb("SIMULASI", "Stok & Penjualan")
+col_hdr, col_btn = st.columns([4, 1])
+with col_hdr:
+    render_page_header(
+        title_normal="Pemantauan penjualan &",
+        title_italic="pesanan masuk",
+        subtitle="Data transaksi riil yang tercatat langsung dari halaman Checkout website."
+    )
+with col_btn:
+    st.markdown('<div style="height:28px;"></div>', unsafe_allow_html=True)
+    if st.button("↻ Muat Ulang Pesanan", use_container_width=True):
+        st.rerun()
 
-# =============================================================================
-# BANNER DUMMY BESAR DAN PROMINENT
-# =============================================================================
-big_banner_html = (
-    '<div style="background:linear-gradient(90deg,#B86A4E 0%,#C97E60 100%);'
-    'color:#FFFFFF;padding:22px 28px;border-radius:12px;margin-bottom:28px;'
-    'display:flex;align-items:center;gap:20px;'
-    'box-shadow:0 4px 16px rgba(184,106,78,0.15);">'
-    '<div style="background:#FFFFFF;color:#B86A4E;padding:8px 16px;'
-    'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:13px;'
-    'font-weight:700;letter-spacing:0.2em;white-space:nowrap;">DATA DUMMY</div>'
-    '<div style="flex:1;">'
-    '<div style="font-family:\'Instrument Serif\',serif;font-size:22px;'
-    'line-height:1.2;color:#FFFFFF;">Halaman ini menampilkan data simulasi</div>'
-    '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-    'color:#FDE8DC;margin-top:4px;line-height:1.5;">'
-    'Seluruh angka pendapatan, penjualan, dan perputaran stok adalah hasil '
-    'simulasi untuk pengujian pola visualisasi. Data operasional riil akan '
-    'menggantikan simulasi setelah integrasi dengan sistem POS UMKM.</div>'
-    '</div>'
-    '</div>'
-)
-st.markdown(big_banner_html, unsafe_allow_html=True)
+live_payload = fetch_live_orders()
+orders = live_payload.get("orders", [])
+metrics = live_payload.get("metrics", {})
+data_source = live_payload.get("source", "local")
 
-render_page_header(
-    title_normal="Tren penjualan &",
-    title_italic="perputaran stok",
-    subtitle="Simulasi performa bulanan periode Juni - November 2026 untuk pengujian pola visualisasi."
-)
-
-df = generate_dummy_metrics()
-
-# =============================================================================
-# 4 KPI ROW
-# =============================================================================
-col_k1, col_k2, col_k3, col_k4 = st.columns(4, gap="medium")
-
-with col_k1:
-    pendapatan_dummy = int((df["Harga_Numerik"] * df["Terjual_Dummy"] / 10).sum())
-    render_kpi_card(
-        label="PENDAPATAN 6 BULAN",
-        value=format_rupiah_short(pendapatan_dummy),
-        subtitle="Simulasi Jun-Nov 2026",
-        accent="warning"
+if data_source == "local":
+    st.caption(
+        "Sumber data: Penyimpanan lokal (`backend/data/orders.json`). "
+        "Untuk sinkronisasi online dengan website, atur `BACKEND_API_URL` di Streamlit Secrets."
     )
 
-with col_k2:
-    total_terjual = int(df["Terjual_Dummy"].sum())
-    render_kpi_card(
-        label="TOTAL TERJUAL",
-        value=f"{total_terjual:,} pcs",
-        subtitle="Agregat 33 produk",
-        accent="muted"
-    )
+# =============================================================================
+# 4 KPI RINGKASAN PENJUALAN RIIL
+# =============================================================================
+col_l1, col_l2, col_l3, col_l4 = st.columns(4, gap="medium")
 
-with col_k3:
-    avg_turnover = df["Terjual_Dummy"].mean()
+with col_l1:
     render_kpi_card(
-        label="RATA-RATA TURNOVER",
-        value=f"{avg_turnover:.1f} pcs",
-        subtitle="Per produk per 6 bulan",
+        label="TOTAL PENDAPATAN",
+        value=format_rupiah_short(int(metrics.get("total_revenue", 0))),
+        subtitle="Dari pesanan aktif",
         accent="success"
     )
 
-with col_k4:
-    best_seller = df.loc[df["Terjual_Dummy"].idxmax()]
+with col_l2:
     render_kpi_card(
-        label="BEST SELLER",
-        value=f"{best_seller['Terjual_Dummy']} pcs",
-        subtitle=best_seller["Motif"][:25],
+        label="TOTAL PESANAN",
+        value=f"{int(metrics.get('total_orders', 0))} pesanan",
+        subtitle="Checkout website",
+        accent="muted"
+    )
+
+with col_l3:
+    render_kpi_card(
+        label="PRODUK TERJUAL",
+        value=f"{int(metrics.get('total_items', 0))} pcs",
+        subtitle="Total unit dipesan",
+        accent="muted"
+    )
+
+with col_l4:
+    render_kpi_card(
+        label="PERLU DIPROSES",
+        value=f"{int(metrics.get('pending_orders', 0))} pesanan",
+        subtitle="Menunggu verifikasi / kirim",
         accent="warning"
     )
 
-st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height:20px;"></div>', unsafe_allow_html=True)
 
 # =============================================================================
-# LINE CHART: Pendapatan Bulanan dalam Container Border
+# TABEL DAFTAR PESANAN MASUK & KONTROL STATUS ADMIN
 # =============================================================================
 with st.container(border=True):
-    col_title, col_total = st.columns([3, 1])
-    with col_title:
-        render_section_title(
-            "Pendapatan Bulanan",
-            "(Simulasi)",
-            "Dalam jutaan Rupiah. Puncak pada peluncuran Koleksi Musim Tanam."
+    render_section_title(
+        "Daftar Pesanan",
+        "Masuk",
+        "Pantau detail pembeli, produk yang dibeli, dan perbarui status pengiriman."
+    )
+
+    if not orders:
+        st.info(
+            "Belum ada pesanan yang masuk. Lakukan transaksi di halaman Checkout website, "
+            "lalu klik tombol '↻ Muat Ulang Pesanan' di kanan atas."
         )
+    else:
+        col_f1, col_f2 = st.columns([1, 2])
+        with col_f1:
+            status_filter = st.selectbox(
+                "Filter Status Pesanan",
+                ["Semua", "Menunggu Verifikasi", "Diproses", "Dikirim", "Selesai", "Dibatalkan"],
+            )
+        with col_f2:
+            search_query = st.text_input(
+                "Cari No. Pesanan / Nama Pembeli / Kota / Produk",
+                placeholder="Contoh: BTA- atau Dewi atau Jakarta...",
+            ).strip().lower()
 
-    bulan_labels = ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov"]
-    rng = np.random.default_rng(42)
-    base = 110
-    tren = [base + i * 8 + int(rng.integers(-5, 6)) for i in range(6)]
+        filtered_orders = []
+        for o in orders:
+            if status_filter != "Semua" and o.get("status") != status_filter:
+                continue
+            cust = o.get("customer", {})
+            full_name = f"{cust.get('firstName', '')} {cust.get('lastName', '')}".strip()
+            items_text = " ".join(str(it.get("name", "")) for it in o.get("items", []))
+            haystack = (
+                f"{o.get('order_number', '')} {full_name} {cust.get('city', '')} "
+                f"{o.get('payment_method', '')} {items_text}"
+            ).lower()
+            if search_query and search_query not in haystack:
+                continue
+            filtered_orders.append(o)
 
-    with col_total:
-        total_html = (
-            '<div style="text-align:right;padding-top:12px;">'
-            '<div style="font-family:\'Instrument Serif\',serif;font-size:36px;'
-            f'color:#2C4870;line-height:1;">Rp {tren[-1]:.1f} Jt</div>'
-            '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
-            'color:#8B8B8B;margin-top:4px;">Puncak November</div>'
-            '</div>'
-        )
-        st.markdown(total_html, unsafe_allow_html=True)
+        rows = []
+        for o in filtered_orders:
+            cust = o.get("customer", {})
+            full_name = f"{cust.get('firstName', '')} {cust.get('lastName', '')}".strip() or "-"
+            items_summary = ", ".join(
+                f"{it.get('name')} ({it.get('color')}, {it.get('size')}) ×{it.get('quantity')}"
+                for it in o.get("items", [])
+            )
+            ship_name = o.get("shipping_option", {}).get("name", "-")
+            rows.append({
+                "No. Pesanan": o.get("order_number", "-"),
+                "Waktu Checkout": o.get("created_at_label", o.get("created_at", "-")),
+                "Pembeli": f"{full_name} ({cust.get('phone', '-')})",
+                "Alamat & Kota": f"{cust.get('address', '-')}, {cust.get('city', '-')}",
+                "Produk Dibeli": items_summary,
+                "Qty": int(o.get("total_qty", 0)),
+                "Pembayaran & Kurir": f"{o.get('payment_method', '-')} · {ship_name}",
+                "Total Bayar": format_rupiah(int(o.get("grand_total", 0))),
+                "Status": o.get("status", "Menunggu Verifikasi"),
+            })
 
-    fig_line = go.Figure()
-    fig_line.add_trace(go.Scatter(
-        x=bulan_labels, y=tren,
-        mode="lines+markers",
-        line=dict(color="#2C4870", width=3, shape="spline"),
-        marker=dict(size=10, color="#1A2238", line=dict(color="#FFFFFF", width=2)),
-        fill="tozeroy",
-        fillcolor="rgba(44,72,112,0.08)",
-        hovertemplate="<b>%{x} 2026</b><br>Rp %{y:.1f} Juta<extra></extra>",
-        name=""
-    ))
-    fig_line.add_trace(go.Scatter(
-        x=[bulan_labels[-1]], y=[tren[-1]],
-        mode="markers",
-        marker=dict(size=14, color="#B86A4E", line=dict(color="#FFFFFF", width=2)),
-        hoverinfo="skip", showlegend=False
-    ))
+        if rows:
+            st.dataframe(
+                pd.DataFrame(rows),
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.warning("Tidak ada pesanan yang cocok dengan filter pencarian saat ini.")
 
-    layout_line = {**get_plotly_layout_defaults(),
-                   "height": 340, "showlegend": False,
-                   "xaxis": dict(gridcolor="#FFFFFF", linecolor="#EDE8DD",
-                                  tickfont=dict(size=13, color="#1A2238")),
-                   "yaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD",
-                                  tickfont=dict(size=11, color="#6B6B6B"), ticksuffix=" Jt"),
-                   "margin": dict(l=40, r=20, t=10, b=30)}
-    fig_line.update_layout(**layout_line)
-    st.plotly_chart(fig_line, use_container_width=True, config={"displayModeBar": False})
+        # Kontrol aksi admin untuk ubah status atau hapus pesanan
+        st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
+        order_numbers = [o.get("order_number") for o in orders if o.get("order_number")]
+        if order_numbers:
+            col_a1, col_a2, col_a3, col_a4 = st.columns([2, 2, 1, 1])
+            with col_a1:
+                selected_order_no = st.selectbox(
+                    "Pilih No. Pesanan untuk Dikelola",
+                    order_numbers,
+                    key="manage_order_select",
+                )
+            current_order = next(
+                (o for o in orders if o.get("order_number") == selected_order_no), {}
+            )
+            status_options = [
+                "Menunggu Verifikasi",
+                "Diproses",
+                "Dikirim",
+                "Selesai",
+                "Dibatalkan",
+            ]
+            current_idx = (
+                status_options.index(current_order.get("status"))
+                if current_order.get("status") in status_options
+                else 0
+            )
+            with col_a2:
+                next_status = st.selectbox(
+                    "Ubah Status Menjadi",
+                    status_options,
+                    index=current_idx,
+                    key="manage_status_select",
+                )
+            with col_a3:
+                st.markdown('<div style="height:28px;"></div>', unsafe_allow_html=True)
+                if st.button("Simpan Status", type="primary", use_container_width=True):
+                    if update_live_order_status(selected_order_no, next_status):
+                        st.success(f"Status {selected_order_no} diperbarui ke {next_status}.")
+                        st.rerun()
+            with col_a4:
+                st.markdown('<div style="height:28px;"></div>', unsafe_allow_html=True)
+                if st.button("Hapus Pesanan", use_container_width=True):
+                    if delete_live_order(selected_order_no):
+                        st.rerun()
 
 # =============================================================================
-# ROW: Top Best Seller + Perputaran Stok
+# GRAFIK RINGKASAN PENJUALAN RIIL (MUNCUL OTOMATIS SAAT ADA PESANAN AKTIF)
 # =============================================================================
-st.markdown('<div style="height:16px;"></div>', unsafe_allow_html=True)
-col_bar, col_turnover = st.columns([3, 2], gap="medium")
+active_orders = [o for o in orders if o.get("status") != "Dibatalkan"]
+if active_orders:
+    st.markdown('<div style="height:20px;"></div>', unsafe_allow_html=True)
+    col_c1, col_c2 = st.columns([3, 2], gap="medium")
 
-with col_bar:
-    with st.container(border=True):
-        render_section_title(
-            "Top 10",
-            "Best Seller",
-            "Produk terlaris dalam periode simulasi 6 bulan."
-        )
+    with col_c1:
+        with st.container(border=True):
+            render_section_title(
+                "Produk",
+                "Terlaris",
+                "Akumulasi kuantitas produk dari pesanan aktif."
+            )
+            product_counter = Counter()
+            for o in active_orders:
+                for it in o.get("items", []):
+                    product_counter[it.get("name", "Produk")] += int(it.get("quantity", 1))
 
-        top10 = df.sort_values("Terjual_Dummy", ascending=True).tail(10)
-        labels_top = [f"{row['Motif'][:20]}" for _, row in top10.iterrows()]
+            top_items = product_counter.most_common(8)[::-1]
+            if top_items:
+                names = [item[0][:28] for item in top_items]
+                qtys = [item[1] for item in top_items]
 
-        fig_top = go.Figure(data=[go.Bar(
-            y=labels_top,
-            x=top10["Terjual_Dummy"].tolist(),
-            orientation="h",
-            marker=dict(
-                color=[BTA_CHART_PALETTE[i % len(BTA_CHART_PALETTE)] for i in range(len(top10))],
-                line=dict(width=0)
-            ),
-            text=[f"{v} pcs" for v in top10["Terjual_Dummy"]],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=11, color="#1A2238"),
-            hovertemplate="<b>%{y}</b><br>Terjual: %{x} pcs<extra></extra>"
-        )])
+                fig_prod = go.Figure(data=[go.Bar(
+                    y=names,
+                    x=qtys,
+                    orientation="h",
+                    marker=dict(
+                        color=[BTA_CHART_PALETTE[i % len(BTA_CHART_PALETTE)] for i in range(len(names))]
+                    ),
+                    text=[f"{q} pcs" for q in qtys],
+                    textposition="outside",
+                    textfont=dict(family="DM Sans", size=11, color="#1A2238"),
+                    hovertemplate="<b>%{y}</b><br>Terjual: %{x} pcs<extra></extra>",
+                )])
+                layout_prod = {
+                    **get_plotly_layout_defaults(),
+                    "height": 320,
+                    "showlegend": False,
+                    "xaxis": dict(
+                        gridcolor="#EDE8DD",
+                        linecolor="#EDE8DD",
+                        showticklabels=False,
+                        range=[0, max(qtys) * 1.25],
+                    ),
+                    "yaxis": dict(
+                        gridcolor="#FFFFFF",
+                        linecolor="#FFFFFF",
+                        tickfont=dict(size=11, color="#1A2238"),
+                    ),
+                    "margin": dict(l=20, r=55, t=10, b=20),
+                }
+                fig_prod.update_layout(**layout_prod)
+                st.plotly_chart(fig_prod, use_container_width=True, config={"displayModeBar": False})
 
-        layout_top = {**get_plotly_layout_defaults(),
-                      "height": 440, "showlegend": False,
-                      "xaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD", showticklabels=False,
-                                     range=[0, top10["Terjual_Dummy"].max() * 1.2]),
-                      "yaxis": dict(gridcolor="#FFFFFF", linecolor="#FFFFFF",
-                                     tickfont=dict(size=11, color="#1A2238")),
-                      "margin": dict(l=30, r=60, t=10, b=20)}
-        fig_top.update_layout(**layout_top)
-        st.plotly_chart(fig_top, use_container_width=True, config={"displayModeBar": False})
+    with col_c2:
+        with st.container(border=True):
+            render_section_title(
+                "Metode",
+                "Pembayaran",
+                "Distribusi pilihan pembayaran pelanggan."
+            )
+            pay_counter = Counter(o.get("payment_method", "-") for o in active_orders)
+            pay_labels = list(pay_counter.keys())
+            pay_values = list(pay_counter.values())
 
-with col_turnover:
-    with st.container(border=True):
-        render_section_title(
-            "Perputaran",
-            "Stok",
-            "Rasio terjual vs sisa stok (data dummy)."
-        )
-
-        fig_scatter = go.Figure(data=[go.Scatter(
-            x=df["Stok_Dummy"],
-            y=df["Terjual_Dummy"],
-            mode="markers",
-            marker=dict(
-                size=14,
-                color=df["Harga_Numerik"],
-                colorscale=[[0, "#5E7A3F"], [0.5, "#2C4870"], [1, "#B86A4E"]],
-                showscale=True,
-                colorbar=dict(title=dict(text="Harga", font=dict(size=11)),
-                              tickfont=dict(size=10), thickness=12, len=0.7),
-                line=dict(color="#FFFFFF", width=1.5)
-            ),
-            text=[row["Motif"] for _, row in df.iterrows()],
-            hovertemplate="<b>%{text}</b><br>Stok: %{x} pcs<br>Terjual: %{y} pcs<extra></extra>"
-        )])
-
-        layout_scat = {**get_plotly_layout_defaults(),
-                       "height": 440, "showlegend": False,
-                       "xaxis": dict(title=dict(text="Stok Tersisa (pcs)",
-                                                  font=dict(size=11, color="#6B6B6B")),
-                                       gridcolor="#EDE8DD", linecolor="#EDE8DD"),
-                       "yaxis": dict(title=dict(text="Jumlah Terjual (pcs)",
-                                                  font=dict(size=11, color="#6B6B6B")),
-                                       gridcolor="#EDE8DD", linecolor="#EDE8DD"),
-                       "margin": dict(l=55, r=30, t=10, b=55)}
-        fig_scatter.update_layout(**layout_scat)
-        st.plotly_chart(fig_scatter, use_container_width=True, config={"displayModeBar": False})
+            fig_pay = go.Figure(data=[go.Pie(
+                labels=pay_labels,
+                values=pay_values,
+                hole=0.55,
+                marker=dict(colors=BTA_CHART_PALETTE[:len(pay_labels)]),
+                textinfo="label+value",
+                textfont=dict(family="DM Sans", size=11),
+                hovertemplate="<b>%{label}</b><br>Jumlah: %{value} pesanan<extra></extra>",
+            )])
+            layout_pay = {
+                **get_plotly_layout_defaults(),
+                "height": 320,
+                "showlegend": False,
+                "margin": dict(l=20, r=20, t=10, b=20),
+            }
+            fig_pay.update_layout(**layout_pay)
+            st.plotly_chart(fig_pay, use_container_width=True, config={"displayModeBar": False})

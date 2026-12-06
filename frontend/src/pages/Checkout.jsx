@@ -1,20 +1,11 @@
 // src/pages/Checkout.jsx
-//
-// Halaman Checkout - step 2 dari 3 flow belanja.
-// Menampilkan form kontak, alamat, pengiriman, pembayaran, dan ringkasan pesanan.
-//
-// PERBAIKAN DARI VERSI SEBELUMNYA:
-// - Gambar produk di ringkasan tampil benar (pakai item.image)
-// - Member discount dan promo discount dari CartContext di-reflect ke total
-// - Grand total mengakumulasi shipping dari pilihan user (override summary.shipping)
-// - Design card ringkasan lebih rapi dengan image yang benar
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { formatRupiah } from '../data/products';
+import { submitOrderApi } from '../services/chatbotApi';
 
-// Opsi kurir yang tersedia (dummy untuk demo checkout)
 const SHIPPING_OPTIONS = [
   { id: 'jne-reg', name: 'JNE Reguler — 2-3 hari', desc: 'Gratis untuk pembelian 500K+', cost: 0 },
   { id: 'jne-yes', name: 'JNE YES — 1 hari', desc: 'Dikirim hari ini sebelum jam 15:00', cost: 24000 },
@@ -27,6 +18,7 @@ export default function Checkout() {
 
   const [shippingId, setShippingId] = useState('jne-reg');
   const [paymentMethod, setPaymentMethod] = useState('BCA Virtual Account');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState({
     email: 'dewi.anggraini@gmail.com',
     phone: '0812 3456 7890',
@@ -40,15 +32,15 @@ export default function Checkout() {
 
   const selectedShipping = SHIPPING_OPTIONS.find((s) => s.id === shippingId) || SHIPPING_OPTIONS[0];
 
-  // Grand total = subtotal - diskon member - diskon promo + ongkir pilihan user
-  // (summary.total dari CartContext sudah include ongkir default, jadi kita hitung ulang)
   const grandTotal =
     summary.subtotal - summary.memberDiscount - summary.promoDiscount + selectedShipping.cost;
 
-  // Submit handler: simpan order, clear cart, redirect ke sukses
-  const handlePay = (e) => {
+  const handlePay = async (e) => {
     e.preventDefault();
-    setLastOrder({
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    const orderPayload = {
       orderNumber: `BTA-${Date.now().toString().slice(-8)}`,
       customer: form,
       items: [...items],
@@ -62,8 +54,13 @@ export default function Checkout() {
         shippingCost: selectedShipping.cost,
       },
       grandTotal,
-    });
+    };
+
+    await submitOrderApi(orderPayload);
+
+    setLastOrder(orderPayload);
     clearCart();
+    setIsSubmitting(false);
     navigate('/sukses');
   };
 
@@ -260,11 +257,9 @@ export default function Checkout() {
           <aside className="lg:sticky lg:top-24 rounded-sm bg-warm-stone-1 p-gutter-xl flex flex-col">
             <h2 className="font-headline text-title-md text-indigo-ink mb-gutter-lg">Pesanan Anda</h2>
 
-            {/* List item dengan gambar */}
             <div className="flex flex-col gap-gutter-md mb-gutter-lg">
               {items.map((item) => (
                 <div key={item.key} className="flex items-center gap-gutter-md">
-                  {/* Gambar produk dengan badge quantity di pojok */}
                   <div className="relative h-20 w-16 shrink-0 rounded-sm bg-indigo-ink overflow-hidden">
                     {item.image ? (
                       <img
@@ -298,7 +293,6 @@ export default function Checkout() {
               ))}
             </div>
 
-            {/* Rincian harga */}
             <div className="pt-gutter-md border-t border-paper-white flex flex-col gap-gutter-xs font-body text-caption">
               <div className="flex items-center justify-between py-1">
                 <span className="text-ink-muted">Subtotal</span>
@@ -332,7 +326,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Grand total */}
             <div className="my-gutter-md py-gutter-md border-y border-paper-white flex items-baseline justify-between">
               <span className="font-body text-body-sm font-medium text-indigo-ink">Total</span>
               <span className="font-display text-headline-sm text-indigo-ink tabular-nums">
@@ -340,12 +333,12 @@ export default function Checkout() {
               </span>
             </div>
 
-            {/* CTA bayar */}
             <button
               type="submit"
-              className="w-full rounded-full bg-indigo-ink text-paper-white py-gutter-md font-body text-body-sm font-medium text-center hover:bg-biru-pesisir transition-colors tabular-nums"
+              disabled={isSubmitting}
+              className="w-full rounded-full bg-indigo-ink text-paper-white py-gutter-md font-body text-body-sm font-medium text-center hover:bg-biru-pesisir disabled:opacity-60 transition-colors tabular-nums"
             >
-              Bayar {formatRupiah(grandTotal)}
+              {isSubmitting ? 'Memproses Pesanan...' : `Bayar ${formatRupiah(grandTotal)}`}
             </button>
           </aside>
         </form>
