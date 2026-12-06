@@ -89,7 +89,7 @@ def render_sidebar(current_page: str = "home"):
         header_html = (
             '<div style="padding:24px 16px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);">'
             '<div style="font-family:\'Instrument Serif\',serif;font-size:22px;color:#FAF8F3;line-height:1;">Tjah Ayoe</div>'
-            '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#B86A4E;letter-spacing:0.3em;text-transform:uppercase;margin-top:6px;">ADMIN STUDIO</div>'
+            '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#B86A4E;letter-spacing:0.3em;text-transform:uppercase;margin-top:6px;">ADMIN</div>'
             '</div>'
         )
         st.markdown(header_html, unsafe_allow_html=True)

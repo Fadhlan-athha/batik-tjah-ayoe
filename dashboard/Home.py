@@ -14,7 +14,7 @@ from utils.components import (
 
 # Konfigurasi halaman browser
 st.set_page_config(
-    page_title="Tjah Ayoe - Admin Studio",
+    page_title="Tjah Ayoe - Admin",
     page_icon="◉",
     layout="wide",
     initial_sidebar_state="expanded"
