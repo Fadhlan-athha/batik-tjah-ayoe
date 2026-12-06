@@ -2,12 +2,16 @@
 Modul loader data dan model untuk Dashboard Admin Batik Tjah Ayoe.
 Semua data di-cache dengan st.cache_data agar tidak di-load ulang tiap rerun.
 """
-import streamlit as st
-import pandas as pd
-import numpy as np
-import joblib
 import base64
+import json
+import os
+import urllib.request
 from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import streamlit as st
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -105,11 +109,9 @@ def _find_image_file(product_id: str, kategori: str):
     folder_path = ASSETS_DIR / folder_name
     if not folder_path.exists():
         return None
-    # Coba exact match dulu (misal ID002.webp)
     exact = folder_path / f"{product_id}.webp"
     if exact.exists():
         return exact
-    # Coba dengan suffix varian warna (misal ID001Navy.webp)
     for file in sorted(folder_path.glob(f"{product_id}*.webp")):
         return file
     return None
@@ -120,7 +122,6 @@ def get_image_base64(product_id: str, kategori: str):
     """
     Return data URL base64 untuk gambar produk.
     Dipakai di HTML inline card. Return None jika tidak ada.
-    Di-cache agar encoding tidak diulang tiap rerun.
     """
     file_path = _find_image_file(product_id, kategori)
     if not file_path:
@@ -142,3 +143,115 @@ def format_rupiah_short(value: int) -> str:
     elif value >= 1_000:
         return f"Rp {value/1_000:.0f}K"
     return f"Rp {value}"
+
+
+# =============================================================================
+# LOADER & AKSI PESANAN REAL-TIME (DARI BACKEND FASTAPI / FILE LOKAL)
+# =============================================================================
+def _get_backend_api_url() -> str:
+    try:
+        if "BACKEND_API_URL" in st.secrets:
+            return str(st.secrets["BACKEND_API_URL"]).rstrip("/")
+    except Exception:
+        pass
+    return os.getenv("BACKEND_API_URL", "http://localhost:8000").rstrip("/")
+
+
+def _local_orders_file() -> Path:
+    return BASE_DIR.parent / "backend" / "data" / "orders.json"
+
+
+def fetch_live_orders() -> dict:
+    """Ambil data pesanan real-time dari Backend FastAPI (fallback ke file lokal)."""
+    api_url = f"{_get_backend_api_url()}/orders"
+    try:
+        req = urllib.request.Request(api_url, method="GET")
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            return {
+                "source": "api",
+                "orders": payload.get("orders", []),
+                "metrics": payload.get("metrics", {}),
+            }
+    except Exception:
+        local_path = _local_orders_file()
+        orders = []
+        if local_path.exists():
+            try:
+                orders = json.loads(local_path.read_text(encoding="utf-8"))
+            except Exception:
+                orders = []
+        active = [o for o in orders if o.get("status") != "Dibatalkan"]
+        return {
+            "source": "local",
+            "orders": orders,
+            "metrics": {
+                "total_revenue": sum(int(o.get("grand_total", 0)) for o in active),
+                "total_orders": len(active),
+                "total_items": sum(int(o.get("total_qty", 0)) for o in active),
+                "pending_orders": sum(
+                    1 for o in orders if o.get("status") in {"Menunggu Verifikasi", "Diproses"}
+                ),
+            },
+        }
+
+
+def update_live_order_status(order_number: str, new_status: str) -> bool:
+    """Update status pesanan lewat API atau file lokal."""
+    api_url = f"{_get_backend_api_url()}/orders/{order_number}/status"
+    try:
+        body = json.dumps({"status": new_status}).encode("utf-8")
+        req = urllib.request.Request(
+            api_url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="PATCH",
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            if resp.status == 200:
+                return True
+    except Exception:
+        pass
+
+    local_path = _local_orders_file()
+    if local_path.exists():
+        try:
+            orders = json.loads(local_path.read_text(encoding="utf-8"))
+            for order in orders:
+                if order.get("order_number") == order_number:
+                    order["status"] = new_status
+                    local_path.write_text(
+                        json.dumps(orders, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                    return True
+        except Exception:
+            pass
+    return False
+
+
+def delete_live_order(order_number: str) -> bool:
+    """Hapus pesanan uji coba lewat API atau file lokal."""
+    api_url = f"{_get_backend_api_url()}/orders/{order_number}"
+    try:
+        req = urllib.request.Request(api_url, method="DELETE")
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            if resp.status == 200:
+                return True
+    except Exception:
+        pass
+
+    local_path = _local_orders_file()
+    if local_path.exists():
+        try:
+            orders = json.loads(local_path.read_text(encoding="utf-8"))
+            filtered = [o for o in orders if o.get("order_number") != order_number]
+            if len(filtered) != len(orders):
+                local_path.write_text(
+                    json.dumps(filtered, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+                return True
+        except Exception:
+            pass
+    return False
