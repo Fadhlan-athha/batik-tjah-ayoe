@@ -87,4 +87,4 @@ Dokumentasi interaktif Swagger UI tersedia otomatis pada endpoint **`GET /docs`*
    ```
    Akses dokumentasi interaktif pada `http://localhost:8000/docs`.
 
-   uji coba
+   uji
