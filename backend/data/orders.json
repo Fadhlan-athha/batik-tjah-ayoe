@@ -1,0 +1,100 @@
+[
+  {
+    "order_number": "BTA-12397143",
+    "created_at": "2026-12-09T17:33:17.147802+07:00",
+    "created_at_label": "09 Dec 2026, 17:33 WIB",
+    "status": "Selesai",
+    "customer": {
+      "email": "zai.anggraini@gmail.com",
+      "phone": "0812 3456 7890",
+      "firstName": "zai",
+      "lastName": "Anggraini",
+      "address": "Jl. Kemang Selatan III No. 12A",
+      "city": "Jakarta Selatan · Mampang Prapatan",
+      "province": "DKI Jakarta",
+      "postalCode": "12730"
+    },
+    "items": [
+      {
+        "name": "Kebaya Janggan Motif Parang",
+        "color": "Merah",
+        "size": "M",
+        "quantity": 1,
+        "price": 975000
+      },
+      {
+        "name": "Vest Aplikasi",
+        "color": "Navy",
+        "size": "S",
+        "quantity": 1,
+        "price": 675000
+      },
+      {
+        "name": "Blus Aplikasi Grid Bordir",
+        "color": "Navy",
+        "size": "S",
+        "quantity": 1,
+        "price": 775000
+      }
+    ],
+    "total_qty": 3,
+    "payment_method": "GoPay / OVO / ShopeePay",
+    "shipping_option": {
+      "id": "jne-yes",
+      "name": "JNE YES — 1 hari",
+      "desc": "Dikirim hari ini sebelum jam 15:00",
+      "cost": 24000
+    },
+    "summary": {
+      "subtotal": 2425000,
+      "memberDiscount": 121250,
+      "promoDiscount": 150000,
+      "promoCode": "BATIKJAWA10",
+      "shippingCost": 24000
+    },
+    "grand_total": 2177750,
+    "updated_at": "2026-12-09T17:33:34.831093+07:00"
+  },
+  {
+    "order_number": "BTA-21244102",
+    "created_at": "2026-12-06T08:40:44.182591+07:00",
+    "created_at_label": "06 Dec 2026, 08:40 WIB",
+    "status": "Selesai",
+    "customer": {
+      "email": "chandraaja@gmail.com",
+      "phone": "0812 3456 7890",
+      "firstName": "Chandra",
+      "lastName": "Anggraini",
+      "address": "Jl. Kemang Selatan III No. 12A",
+      "city": "Jakarta Selatan · Mampang Prapatan",
+      "province": "DKI Jakarta",
+      "postalCode": "12730"
+    },
+    "items": [
+      {
+        "name": "Vest Aplikasi",
+        "color": "Putih Pink",
+        "size": "S",
+        "quantity": 1,
+        "price": 675000
+      }
+    ],
+    "total_qty": 1,
+    "payment_method": "QRIS",
+    "shipping_option": {
+      "id": "gosend",
+      "name": "GoSend Instant — hari ini",
+      "desc": "Hanya Jakarta, estimasi 3 jam",
+      "cost": 45000
+    },
+    "summary": {
+      "subtotal": 675000,
+      "memberDiscount": 33750,
+      "promoDiscount": 67500,
+      "promoCode": "BATIKJAWA10",
+      "shippingCost": 45000
+    },
+    "grand_total": 618750,
+    "updated_at": "2026-12-09T17:33:39.040218+07:00"
+  }
+]
