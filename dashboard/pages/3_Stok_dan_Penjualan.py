@@ -1,14 +1,19 @@
 """
 Halaman Stok & Penjualan - Simulasi performa penjualan dan perputaran stok.
 SEMUA DATA DUMMY untuk prototipe. Banner besar di atas untuk tegaskan.
+
+PERUBAHAN: Angka KPI dan chart sekarang derive langsung dari kolom Stok,
+Jumlah Terjual, dan Rating di CSV (yang sudah dummy dengan seed 26112026 di
+source dataset). Chart Pendapatan Bulanan tidak lagi pakai random generator,
+tapi hitung dari total pendapatan CSV dibagi ke 6 bulan dengan pola growth
+deterministik.
 """
 import streamlit as st
-import numpy as np
 import plotly.graph_objects as go
 
 from utils.auth import check_authentication, login_form
 from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb, BTA_CHART_PALETTE
-from utils.data_loader import generate_dummy_metrics, format_rupiah_short
+from utils.data_loader import generate_dummy_metrics, format_rupiah_short, format_rupiah
 from utils.components import render_page_header, render_section_title, get_plotly_layout_defaults, render_kpi_card
 
 st.set_page_config(page_title="Stok & Penjualan - Tjah Ayoe", page_icon="◈", layout="wide")
@@ -36,12 +41,12 @@ big_banner_html = (
     'font-weight:700;letter-spacing:0.2em;white-space:nowrap;">DATA DUMMY</div>'
     '<div style="flex:1;">'
     '<div style="font-family:\'Instrument Serif\',serif;font-size:22px;'
-    'line-height:1.2;color:#FFFFFF;">Halaman ini menampilkan data simulasi</div>'
+    'line-height:1.2;color:#FFFFFF;">Halaman ini menampilkan data simulasi dari dataset</div>'
     '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
     'color:#FDE8DC;margin-top:4px;line-height:1.5;">'
-    'Seluruh angka pendapatan, penjualan, dan perputaran stok adalah hasil '
-    'simulasi untuk pengujian pola visualisasi. Data operasional riil akan '
-    'menggantikan simulasi setelah integrasi dengan sistem POS UMKM.</div>'
+    'Angka Stok, Jumlah Terjual, dan Rating di-load langsung dari kolom dummy '
+    'di katalog_clean.csv (seed 26112026 di source dataset). Data operasional '
+    'riil akan menggantikan simulasi setelah integrasi dengan sistem POS UMKM.</div>'
     '</div>'
     '</div>'
 )
@@ -50,10 +55,20 @@ st.markdown(big_banner_html, unsafe_allow_html=True)
 render_page_header(
     title_normal="Tren penjualan &",
     title_italic="perputaran stok",
-    subtitle="Simulasi performa bulanan periode Juni - November 2026 untuk pengujian pola visualisasi."
+    subtitle="Simulasi performa 33 produk berdasarkan kolom dummy di katalog_clean.csv."
 )
 
 df = generate_dummy_metrics()
+
+# =============================================================================
+# HITUNG KPI DARI DATA CSV (DETERMINISTIK, KONSISTEN DENGAN DATASET)
+# =============================================================================
+# Total pendapatan simulasi: sum(harga * terjual) untuk semua produk
+total_pendapatan = int((df["Harga_Numerik"] * df["Terjual_Dummy"]).sum())
+total_terjual = int(df["Terjual_Dummy"].sum())
+avg_turnover = df["Terjual_Dummy"].mean()
+best_seller_row = df.loc[df["Terjual_Dummy"].idxmax()]
+avg_rating = df["Rating_Dummy"].mean()
 
 # =============================================================================
 # 4 KPI ROW
@@ -61,16 +76,14 @@ df = generate_dummy_metrics()
 col_k1, col_k2, col_k3, col_k4 = st.columns(4, gap="medium")
 
 with col_k1:
-    pendapatan_dummy = int((df["Harga_Numerik"] * df["Terjual_Dummy"] / 10).sum())
     render_kpi_card(
-        label="PENDAPATAN 6 BULAN",
-        value=format_rupiah_short(pendapatan_dummy),
-        subtitle="Simulasi Jun-Nov 2026",
+        label="TOTAL PENDAPATAN",
+        value=format_rupiah_short(total_pendapatan),
+        subtitle="Simulasi harga x terjual",
         accent="warning"
     )
 
 with col_k2:
-    total_terjual = int(df["Terjual_Dummy"].sum())
     render_kpi_card(
         label="TOTAL TERJUAL",
         value=f"{total_terjual:,} pcs",
@@ -79,41 +92,45 @@ with col_k2:
     )
 
 with col_k3:
-    avg_turnover = df["Terjual_Dummy"].mean()
     render_kpi_card(
         label="RATA-RATA TURNOVER",
         value=f"{avg_turnover:.1f} pcs",
-        subtitle="Per produk per 6 bulan",
+        subtitle="Per produk (dummy)",
         accent="success"
     )
 
 with col_k4:
-    best_seller = df.loc[df["Terjual_Dummy"].idxmax()]
     render_kpi_card(
         label="BEST SELLER",
-        value=f"{best_seller['Terjual_Dummy']} pcs",
-        subtitle=best_seller["Motif"][:25],
+        value=f"{int(best_seller_row['Terjual_Dummy'])} pcs",
+        subtitle=best_seller_row["Motif"][:25],
         accent="warning"
     )
 
 st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
 
 # =============================================================================
-# LINE CHART: Pendapatan Bulanan dalam Container Border
+# LINE CHART: Pendapatan Bulanan dengan Pola Growth Deterministik
 # =============================================================================
+# Sebelumnya pakai random generator. Sekarang derive dari total pendapatan CSV
+# dengan pola growth linear yang deterministik (konsisten tiap run).
+# Weight 6 bulan: Jun=11%, Jul=13%, Agu=15%, Sep=17%, Okt=20%, Nov=24%
+# (total 100%, growth menuju puncak November saat peluncuran koleksi baru)
 with st.container(border=True):
     col_title, col_total = st.columns([3, 1])
     with col_title:
         render_section_title(
             "Pendapatan Bulanan",
             "(Simulasi)",
-            "Dalam jutaan Rupiah. Puncak pada peluncuran Koleksi Musim Tanam."
+            "Dalam jutaan Rupiah. Pola growth mengikuti peluncuran Koleksi Musim Tanam di November."
         )
 
     bulan_labels = ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov"]
-    rng = np.random.default_rng(42)
-    base = 110
-    tren = [base + i * 8 + int(rng.integers(-5, 6)) for i in range(6)]
+    bulan_weights = [0.11, 0.13, 0.15, 0.17, 0.20, 0.24]  # total 1.0
+
+    # Konversi total pendapatan ke jutaan
+    total_jt = total_pendapatan / 1_000_000
+    tren = [round(total_jt * w, 1) for w in bulan_weights]
 
     with col_total:
         total_html = (
@@ -165,7 +182,7 @@ with col_bar:
         render_section_title(
             "Top 10",
             "Best Seller",
-            "Produk terlaris dalam periode simulasi 6 bulan."
+            "Produk terlaris berdasarkan kolom Jumlah Terjual di dataset."
         )
 
         top10 = df.sort_values("Terjual_Dummy", ascending=True).tail(10)
@@ -200,7 +217,7 @@ with col_turnover:
         render_section_title(
             "Perputaran",
             "Stok",
-            "Rasio terjual vs sisa stok (data dummy)."
+            "Rasio terjual vs sisa stok (dari kolom dummy di dataset)."
         )
 
         fig_scatter = go.Figure(data=[go.Scatter(
