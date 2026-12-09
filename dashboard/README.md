@@ -49,19 +49,6 @@ dashboard/
 └── README.md                        # Dokumentasi ini
 ```
 
----
-
-## Login Dashboard
-
-Credential untuk akses admin:
-
-- **Username:** `admin`
-- **Password:** `bta2026`
-
-Login state disimpan dalam `st.session_state.authenticated`.
-
----
-
 ## Setup Lokal
 
 ### Prasyarat
