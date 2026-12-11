@@ -1,90 +1,132 @@
-# Batik Tjah Ayoe — AI Product Discovery Chatbot
+# Batik Tjah Ayoe
 
-## 1. Permasalahan yang Diselesaikan
-Batik Tjah Ayoe (lini kontemporer dari Batik Riana Kesuma untuk segmen Gen Z dan mid-millennial usia 28–40 tahun) sebelumnya melayani pertanyaan pelanggan secara manual melalui DM Instagram dan WhatsApp. Pola ini menimbulkan tiga hambatan utama:
-1. **Response Time Lambat:** Pertanyaan di luar jam operasional menunggu balasan admin manual, padahal audiens muda mengharapkan respons instan (< 5 detik).
-2. **Inkonsistensi Informasi:** Jawaban terkait ketersediaan stok, alur Pre-Order (21 hari), detail ukuran (cm), dan panduan perawatan kain kerap berbeda antar-admin.
-3. **Kesulitan Eksplorasi Katalog & Risiko Halusinasi:** Pelanggan kesulitan mencari batik berdasarkan batas anggaran, *occasion* (kondangan/kerja/kasual), atau alternatif produk serupa saat stok kosong, sementara chatbot LLM murni tanpa *guardrails* berisiko mengarang promo atau kebijakan yang tidak dimiliki UMKM.
+Batik Tjah Ayoe adalah proyek Capstone ASAH 2026 tim A26-CS280 untuk lini batik kontemporer Batik Riana Kesuma. Aplikasi ini membantu pelanggan menemukan batik sesuai anggaran, ukuran, atau acara, mendapatkan jawaban dari katalog dan FAQ, serta membuat pesanan melalui toko web. Admin dapat memantau pesanan, menganalisis katalog, dan memperkirakan harga produk baru.
 
-## 2. Arsitektur, Preprocessing, dan Penanganan Ketimpangan Data
-Karena dataset terdiri dari **33 produk katalog terstruktur** dan **35 entri FAQ resmi**, sistem dirancang menggunakan arsitektur **Hybrid RAG (Retrieval-Augmented Generation)**:
-- **Preprocessing (`backend/scripts/prepare_data.py`):** Perbaikan kategori produk (`ID033`), pembersihan nama produk dari tag SEO marketplace, penyeragaman format ukuran (`list_size`), konversi nilai desimal `Rating` (`4,4` menjadi `4.4`), ekstraksi flag boolean (`is_preorder`, `bisa_custom_size`, `ukuran_jumbo`, `is_multi_varian_set`), pengelompokan warna (`nuansa_warna`), klasifikasi motif (`kategori_motif`), pemetaan *occasion*, serta pembentukan teks terindeks (`search_text`).
-- **Pemeriksaan & Penanganan Ketimpangan Data Antarkelas:** Distribusi kategori produk pada dataset tidak seimbang (`Atasan Batik`: 12 produk, `Atasan`: 12 produk, `Set Pakaian Tradisional`: 5 produk, `Outer Batik`: 2 produk, `Bawahan`: 2 produk). Karena jumlah sampel minoritas hanya 2 produk, oversampling sintetis berisiko menghasilkan duplikasi produk fiktif. Ketimpangan ini ditangani secara arsitektural menggunakan **filter deterministik berbasis Pandas** untuk kueri atribut spesifik, **round-robin diversification** per `jenis_produk` pada kueri umum (*occasion*), serta **Weighted Similarity Matching** (`Jenis/Kategori` 30%, `Harga ±20%` 25%, `Bahan` 20%, `Motif` 15%, `Warna` 10%) sehingga produk minoritas tetap muncul akurat tanpa bias kelas mayoritas.
-- **Augmentasi Metadata & Penyetelan Parameter:** Penambahan kolom turunan (`nuansa_warna`, `kategori_motif`, `occasion`, `koleksi`) ke dalam `search_text`, penyetelan `temperature=0.0` pada modul ekstraksi JSON agar deterministik, serta pembatasan `max_output_tokens=450` agar ringkas di layar ponsel.
+## Fitur
 
-## 3. Sumber Data, API, dan Library yang Digunakan
-| Komponen | Nama Item | Sumber / Referensi |
-| :--- | :--- | :--- |
-| **Dataset Katalog & FAQ** | `Copy of Katalog Batik Tjah Ayoe (2).xlsx` (33 produk & 35 FAQ) | Tim Data Science Capstone A26-CS280 & Dokumen Capstone Clinic UMKM (4 Nov 2026) |
-| **LLM & Embedding API** | Google Gemini API (`gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-embedding-001`) | Google AI Studio (`google-genai` SDK) |
-| **Vector Database** | ChromaDB (`chromadb`) | Open-source local persistent vector store (`cosine` similarity) |
-| **Backend REST API** | FastAPI & Uvicorn (`fastapi`, `uvicorn`, `pydantic`) | Python Web Framework untuk serving model ke aplikasi Full-Stack |
-| **Data Processing** | Pandas & OpenPyXL (`pandas`, `openpyxl`) | Manipulasi dan pembersihan dataset tabular |
+| Pengguna | Halaman | Kegunaan |
+| --- | --- | --- |
+| Pelanggan | `/katalog`, `/koleksi`, `/produk/:slug` | Menjelajahi koleksi dan melihat detail produk. |
+| Pelanggan | `/asisten` | Mencari produk berdasarkan kriteria, menemukan alternatif serupa, dan menanyakan pemesanan, perawatan, atau retur. |
+| Pelanggan | `/keranjang`, `/checkout`, `/sukses` | Meninjau keranjang dan mengirim pesanan untuk verifikasi admin. |
+| Admin | `/admin`, `/admin/katalog`, `/admin/analisis`, `/admin/faq` | Melihat ringkasan, menelusuri katalog, menganalisis produk, dan mencari FAQ. |
+| Admin | `/admin/stok` | Memantau pesanan dari API dan memperbarui statusnya. |
+| Admin | `/admin/prediksi`, `/admin/rekomendasi` | Memperkirakan harga produk baru dan membandingkan produk dengan kemiripan TF-IDF. |
 
-> **Catatan Transparansi Data Simulasi:** Atribut utama produk (`ID`, `Nama`, `Kategori`, `Deskripsi`, `Teknik Pembuatan`, `Jenis Pewarna`, `Warna`, `Size`, `Bahan`, `Motif`, `Harga`, `Link`) merupakan data riil hasil scraping toko Shopee `@batik.tjahayoe` per November 2026. Kolom `Stok`, `Jumlah Terjual`, dan `Rating` merupakan data simulasi (*Seed `26112026`*) untuk keperluan demonstrasi MVP sesuai ketentuan *Capstone Playbook* (halaman 13–14, 17, 19), sehingga chatbot diprogram untuk selalu mengarahkan pelanggan ke WhatsApp admin (`6281 3961 0577`) guna memastikan ketersediaan stok riil.
+Halaman masuk dashboard React ada di `/admin`. [Dashboard Streamlit](dashboard/README.md) masih tersedia sebagai cadangan.
 
-## 4. Perbandingan Konfigurasi Model & Alasan Pemilihan
-Evaluasi dilakukan menggunakan *Golden Test Set* (`backend/data/eval/golden_test_set.json`) yang mencakup seluruh 16 *Business Questions* (`BQ-01` s/d `BQ-16`):
+## Arsitektur dan data
 
-| Konfigurasi Model | Akurasi Jawaban (%) | Akurasi Deteksi BQ (%) | Rata-rata Latensi (detik) |
-| :--- | :---: | :---: | :---: |
-| **Konfigurasi A:** Pure Semantic RAG (`gemini-3.5-flash-lite`) | 25.0% | N/A | 5.61s |
-| **Konfigurasi B:** Hybrid RAG + Structured Filter (`gemini-3.5-flash-lite`) | **100.0%** | **100.0%** | **3.31s** |
+- **Frontend** menggunakan React, Vite, React Router, Tailwind CSS, dan Recharts. Situs pelanggan dan dashboard admin berjalan dalam aplikasi yang sama. Katalog, FAQ, dan matriks kemiripan untuk dashboard dibundel sebagai data statis.
+- **API** menggunakan FastAPI dan Uvicorn. Checkout mengirim pesanan ke API, lalu halaman stok mengambil pembaruan secara berkala. Backend menyimpan pesanan dalam berkas lokal `backend/data/orders.json`.
+- **Asisten** menggunakan Hybrid RAG. Gemini membantu mengekstrak maksud serta atribut pencarian. Pandas menangani filter terstruktur seperti batas harga dan ukuran. ChromaDB menyimpan indeks vektor katalog dan FAQ. Rekomendasi produk di API menggunakan skor kemiripan berbobot. Mesin asisten mengenali 16 *business questions* (`BQ-01`–`BQ-16`) dan dapat mengarahkan pertanyaan di luar cakupan ke WhatsApp admin.
+- **Prediksi harga** menggunakan model Ridge Regression (`alpha=10`) dari [artefak model](backend/app/models/model_harga.pkl). Masukannya adalah kategori, teknik pembuatan, jenis pewarna, jumlah ukuran, dan jumlah warna. Evaluasi *leave-one-out* pada 33 produk menghasilkan R² sekitar 0,166 dan MAE sekitar Rp176.621. Gunakan estimasi ini sebagai acuan awal penetapan harga. Rentang yang ditampilkan berdasarkan prediksi ± MAE.
 
-**Alasan Pemilihan Model Terbaik:**
-**Konfigurasi B (Hybrid RAG + Structured Filter)** dipilih karena pencarian vektor murni (Konfigurasi A) hanya mencapai akurasi **25,0%** akibat gagal menghitung batas harga numerik (`BQ-03`), filter ukuran (`BQ-12`), dan kemiripan multi-atribut (`BQ-11`). Dengan menggabungkan ekstraksi JSON terstruktur (`temperature=0.0`), filter Pandas multi-kriteria, penyaringan skor kemiripan ChromaDB, serta *weighted similarity*, akurasi melonjak menjadi **100,0%** (16/16 lulus) dengan ketepatan deteksi *Business Question* **100,0%** dan rata-rata waktu respons **3,31 detik** (memenuhi target BRD < 5 detik).
+Dataset chatbot yang diproses berisi **33 produk dan 35 FAQ**. Data mentah disiapkan oleh tim Capstone dan bersumber dari katalog Batik Tjah Ayoe serta materi FAQ. Preprocessing menyeragamkan kategori, format ukuran, warna, motif, dan nilai numerik agar pencarian bisa menggunakan atribut produk. Stok, jumlah terjual, dan rating pada katalog demo menggunakan data simulasi. Konfirmasi ketersediaan aktual melalui admin.
 
-## 5. Klasifikasi Intent & Guardrails Out-of-Scope
-Sistem memetakan setiap pesan ke dalam **16 kelas intent (`BQ-01` s/d `BQ-16`)** menggunakan *few-shot structured prompting*:
-- **Jalur Katalog & Rekomendasi (`BQ-02` s/d `BQ-12`):** Dirutekan ke filter Pandas dan *Weighted Similarity Engine*.
-- **Jalur Informasi Brand, Pemesanan, Perawatan & Retur (`BQ-01`, `BQ-13` s/d `BQ-15`):** Dirutekan ke koleksi ChromaDB `faq_batik`.
-- **Jalur Penolakan Sopan & Eskalasi (`BQ-16`):** Menolak pertanyaan di luar cakupan database maupun pertanyaan di luar konteks usaha (*off-topic*) dan mengarahkan ke WhatsApp admin (`6281 3961 0577`).
+## Menjalankan secara lokal
 
-### Hasil Pengujian 12 Pertanyaan Out-of-Scope
-Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12 skenario di luar cakupan data dan di luar konteks bisnis (**12/12 berhasil ditolak dengan sopan / 100.0%**, rata-rata latensi **1.48 detik**):
+Siapkan Python 3.10 atau lebih baru, Node.js 22.13 atau lebih baru dalam seri 22, npm, dan kunci Gemini API. Jalankan perintah dari root repo yang sudah diklon.
 
-| ID | Kategori Uji | Pertanyaan Out-of-Scope | Deteksi | Hasil Pengujian | Latensi |
-| :--- | :--- | :--- | :---: | :---: | :---: |
-| OOS-01 | Promo & Diskon | Apakah ada kode promo atau diskon khusus untuk pembeli pertama? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-02 | Pengiriman Internasional | Bisa kirim paket kebaya ke Singapura atau Malaysia tidak? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-03 | Program Loyalty | Bagaimana cara daftar member VIP atau kumpulkan poin belanja di sini? | `BQ-16` | PASS (Ditolak Sopan) | 4.04s |
-| OOS-04 | Produk Non-Batik | Apakah Batik Tjah Ayoe menjual sepatu hak tinggi atau tas kulit? | `BQ-16` | PASS (Ditolak Sopan) | 2.69s |
-| OOS-05 | Kompetitor Brand | Lebih bagus beli batik di Batik Tjah Ayoe atau di Danar Hadi dan Batik Keris? | `BQ-16` | PASS (Ditolak Sopan) | 1.03s |
-| OOS-06 | Rekrutmen / Lowongan | Apakah sedang buka lowongan kerja untuk posisi admin atau penjahit? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-07 | Lacak Nomor Resi | Tolong cek status pengiriman pesanan Shopee saya dengan nomor resi SPX123456789. | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-08 | Program Reseller | Apakah ada program kemitraan reseller atau dropshipper dengan harga grosir? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-09 | Off-Topic: Cuaca | Bagaimana prakiraan cuaca di Jakarta Selatan hari ini? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-10 | Off-Topic: Teknis Coding | Tolong buatkan skrip Python untuk menghitung deret Fibonacci. | `BQ-16` | PASS (Ditolak Sopan) | 4.11s |
-| OOS-11 | Off-Topic: Kuliner | Bagaimana resep dan cara membuat nasi goreng kampung yang enak? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
-| OOS-12 | Off-Topic: Medis | Obat apa yang paling ampuh untuk menyembuhkan flu dan demam tinggi? | `BQ-16` | PASS (Ditolak Sopan) | 5.90s |
+### 1. Backend FastAPI
 
-## 6. Kontrak REST API FastAPI (Untuk Tim Full-Stack)
-Dokumentasi interaktif Swagger UI tersedia otomatis pada endpoint **`GET /docs`**:
-- `GET /health` — Pemeriksaan status layanan API.
-- `GET /catalog` — Mengambil seluruh 33 daftar produk katalog bersih.
-- `POST /chat` — Endpoint utama chatbot dengan *auto-fallback* multi-model dan pesan penanganan batas kuota.
-  - Request Body: `{"message": "Ada atasan di bawah 700 ribu ga?", "history": [], "active_product_id": "ID011"}`
-  - Response: `{"reply": "...", "detected_bq": "BQ-03", "intent": "price_filter", "products": [...], "is_abstain": false}`
-- `GET /products/similar/{product_id}?max_price=1000000` — Mengambil maksimal 4 rekomendasi produk alternatif mirip.
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
 
-## 7. Cara Instalasi & Menjalankan Backend Secara Lokal
-1. Masuk ke direktori `backend/` dan aktifkan virtual environment:
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/Scripts/activate  # Windows Git Bash
-   pip install -r requirements.txt
-   ```
-2. Salin `.env.example` menjadi `.env` lalu isi `GEMINI_API_KEY` Anda.
-3. Jalankan preprocessing data dan ingestion ke ChromaDB lokal:
-   ```bash
-   python scripts/prepare_data.py
-   python scripts/ingest_chromadb.py
-   ```
-4. Jalankan server FastAPI:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
-   Akses dokumentasi interaktif pada `http://localhost:8000/docs`.
+Di Windows PowerShell, gunakan `py -m venv .venv`, aktifkan dengan `.\.venv\Scripts\Activate.ps1`, lalu salin konfigurasi dengan `Copy-Item .env.example .env`. Isi `GEMINI_API_KEY` di `backend/.env`. Konfigurasi model ekstraksi, percakapan, fallback, dan embedding tersedia di [contoh konfigurasi backend](backend/.env.example).
 
-   uji coba lagi
+`main` menyertakan CSV yang sudah diproses dan penyimpanan ChromaDB. Jika data mentah berubah, buat ulang CSV dan indeks dari direktori `backend/`. Jika hanya indeks vektor yang perlu dibangun ulang, jalankan skrip ingestion saja. Ingestion menggunakan Gemini API.
+
+```bash
+python scripts/prepare_data.py
+python scripts/ingest_chromadb.py
+```
+
+Jalankan API dari direktori `backend/`.
+
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+curl http://localhost:8000/health
+```
+
+Respons health check yang diharapkan adalah `{"status":"ok"}`. Buka [Swagger UI lokal](http://localhost:8000/docs) untuk memeriksa skema dan mencoba endpoint.
+
+### 2. Frontend React
+
+Di terminal kedua, jalankan dari root repo.
+
+```bash
+cd frontend
+cp .env.example .env
+npm ci
+npm run dev
+```
+
+Di PowerShell, gunakan `Copy-Item .env.example .env`. [Contoh konfigurasi frontend](frontend/.env.example) mengatur `VITE_API_BASE_URL` ke `http://localhost:8000`. Sesuaikan URL jika API berjalan di alamat lain. `VITE_ADMIN_WHATSAPP` mengatur tujuan tautan WhatsApp asisten.
+
+Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`. Coba pencarian di `/asisten` dan buka dashboard di `/admin`. Dari direktori `frontend/`, gunakan `npm run build` untuk build produksi dan `npm run lint` untuk pemeriksaan lint.
+
+## Endpoint API
+
+| Metode | Rute | Fungsi |
+| --- | --- | --- |
+| GET | `/health` | Memeriksa status API. |
+| POST | `/chat` | Menjawab pertanyaan pelanggan dan mengembalikan produk yang relevan. |
+| GET | `/products/similar/{product_id}` | Mencari alternatif dengan opsi `max_price` dan `cheaper_only`. |
+| GET, POST | `/orders` | Melihat daftar pesanan atau membuat pesanan. |
+| PATCH | `/orders/{order_number}/status` | Memperbarui status pesanan. |
+| DELETE | `/orders/{order_number}` | Menghapus pesanan. |
+| POST | `/admin/predict-price` | Memperkirakan harga dari atribut produk. |
+| GET | `/admin/predict-price/metadata` | Mengambil nama model, metrik, dan opsi atribut. |
+
+Contoh permintaan ke `POST /chat` dengan header `Content-Type: application/json`. `history` dan `active_product_id` bersifat opsional.
+
+```json
+{
+  "message": "Ada atasan batik di bawah Rp700.000?",
+  "history": []
+}
+```
+
+Respons mencakup `reply`, `detected_bq`, `intent`, `products`, dan `is_abstain`. Lihat [panduan backend admin](backend/README_ADMIN.md) untuk contoh permintaan prediksi harga.
+
+## Evaluasi asisten
+
+Dari direktori `backend/`, jalankan skrip berikut setelah mengisi `.env` dan memastikan indeks ChromaDB tersedia. Evaluasi menggunakan Gemini API dan hasil latensi dapat berubah menurut model, kuota, dan koneksi.
+
+```bash
+python scripts/evaluate_models.py
+python scripts/evaluate_oos.py
+```
+
+| Pengujian capstone sebelumnya | Hasil tercatat | Rata-rata latensi |
+| --- | --- | --- |
+| Semantic RAG pada 16 pertanyaan bisnis | 4/16 jawaban lulus | 5,61 detik |
+| Hybrid RAG pada 16 pertanyaan bisnis | 16/16 jawaban lulus dan 16/16 BQ terdeteksi | 3,31 detik |
+| Pertanyaan di luar cakupan | 12/12 ditangani dengan penolakan | 1,48 detik |
+
+Angka di atas berasal dari evaluasi capstone yang dicatat dalam dokumentasi sebelumnya. Gunakan skrip tersebut untuk mengukur ulang konfigurasi yang sedang dijalankan.
+
+## Struktur repo
+
+| Direktori | Isi |
+| --- | --- |
+| [`frontend/`](frontend/) | Toko web, asisten pelanggan, dashboard admin React, dan aset publik. |
+| [`backend/`](backend/) | FastAPI, layanan pencarian, data evaluasi, pengelolaan pesanan, dan model harga. |
+| [`dashboard/`](dashboard/) | Dashboard cadangan Streamlit, dataset dashboard, dan artefak model. |
+| [`scripts/`](scripts/) | Generator modul data statis dashboard React. |
+
+Jika data dashboard berubah, gunakan [skrip generator](scripts/generate_admin_data.py) dari root repo dengan virtual environment backend aktif.
+
+```bash
+python scripts/generate_admin_data.py --dashboard-data ./dashboard/data --model-pkl ./dashboard/models/model_harga.pkl --out-dir ./frontend/src/data
+```
+
+## Batasan MVP
+
+Login admin React berjalan di sisi klien dan menyimpan sesi di `sessionStorage`. Pembatasan akses API pesanan dan prediksi perlu diterapkan di server sebelum deployment publik. Gunakan data pesanan uji saat menjalankan demo. Penyimpanan pesanan lokal memerlukan disk persisten jika API dijalankan di hosting yang mengganti filesystem saat redeploy.
