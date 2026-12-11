@@ -1,47 +1,83 @@
-# Batik Tjah Ayoe — AI Product Discovery Chatbot
+# Batik Tjah Ayoe — Digital Storefront & AI Assistant
 
-## 1. Permasalahan yang Diselesaikan
-Batik Tjah Ayoe (lini kontemporer dari Batik Riana Kesuma untuk segmen Gen Z dan mid-millennial usia 28–40 tahun) sebelumnya melayani pertanyaan pelanggan secara manual melalui DM Instagram dan WhatsApp. Pola ini menimbulkan tiga hambatan utama:
-1. **Response Time Lambat:** Pertanyaan di luar jam operasional menunggu balasan admin manual, padahal audiens muda mengharapkan respons instan (< 5 detik).
-2. **Inkonsistensi Informasi:** Jawaban terkait ketersediaan stok, alur Pre-Order (21 hari), detail ukuran (cm), dan panduan perawatan kain kerap berbeda antar-admin.
-3. **Kesulitan Eksplorasi Katalog & Risiko Halusinasi:** Pelanggan kesulitan mencari batik berdasarkan batas anggaran, *occasion* (kondangan/kerja/kasual), atau alternatif produk serupa saat stok kosong, sementara chatbot LLM murni tanpa *guardrails* berisiko mengarang promo atau kebijakan yang tidak dimiliki UMKM.
+Batik Tjah Ayoe adalah proyek Capstone **ASAH 2026 (Tim A26-CS280)** untuk lini batik kontemporer **Batik Tjah Ayoe by Batik Riana Kesuma**. Platform ini memadukan etalase digital pelanggan, asisten belanja berbasis **Hybrid Retrieval-Augmented Generation (Hybrid RAG)**, dan dasbor analitik admin untuk membantu operasional UMKM secara terintegrasi.
 
-## 2. Arsitektur, Preprocessing, dan Penanganan Ketimpangan Data
-Karena dataset terdiri dari **33 produk katalog terstruktur** dan **35 entri FAQ resmi**, sistem dirancang menggunakan arsitektur **Hybrid RAG (Retrieval-Augmented Generation)**:
-- **Preprocessing (`backend/scripts/prepare_data.py`):** Perbaikan kategori produk (`ID033`), pembersihan nama produk dari tag SEO marketplace, penyeragaman format ukuran (`list_size`), konversi nilai desimal `Rating` (`4,4` menjadi `4.4`), ekstraksi flag boolean (`is_preorder`, `bisa_custom_size`, `ukuran_jumbo`, `is_multi_varian_set`), pengelompokan warna (`nuansa_warna`), klasifikasi motif (`kategori_motif`), pemetaan *occasion*, serta pembentukan teks terindeks (`search_text`).
-- **Pemeriksaan & Penanganan Ketimpangan Data Antarkelas:** Distribusi kategori produk pada dataset tidak seimbang (`Atasan Batik`: 12 produk, `Atasan`: 12 produk, `Set Pakaian Tradisional`: 5 produk, `Outer Batik`: 2 produk, `Bawahan`: 2 produk). Karena jumlah sampel minoritas hanya 2 produk, oversampling sintetis berisiko menghasilkan duplikasi produk fiktif. Ketimpangan ini ditangani secara arsitektural menggunakan **filter deterministik berbasis Pandas** untuk kueri atribut spesifik, **round-robin diversification** per `jenis_produk` pada kueri umum (*occasion*), serta **Weighted Similarity Matching** (`Jenis/Kategori` 30%, `Harga ±20%` 25%, `Bahan` 20%, `Motif` 15%, `Warna` 10%) sehingga produk minoritas tetap muncul akurat tanpa bias kelas mayoritas.
-- **Augmentasi Metadata & Penyetelan Parameter:** Penambahan kolom turunan (`nuansa_warna`, `kategori_motif`, `occasion`, `koleksi`) ke dalam `search_text`, penyetelan `temperature=0.0` pada modul ekstraksi JSON agar deterministik, serta pembatasan `max_output_tokens=450` agar ringkas di layar ponsel.
+---
 
-## 3. Sumber Data, API, dan Library yang Digunakan
-| Komponen | Nama Item | Sumber / Referensi |
+## 1. Latar Belakang & Permasalahan yang Diselesaikan
+
+UMKM Batik Tjah Ayoe memiliki 33 koleksi busana batik kontemporer dengan variasi motif, bahan, ketersediaan (*Ready Stock* vs. *Pre-Order* 21 hari), serta lokasi gerai di beberapa kota. Sebelum sistem ini dibangun, pelanggan dan admin menghadapi beberapa kendala utama:
+
+1. **Eksplorasi Katalog Terbatas:** Pelanggan kesulitan menyaring koleksi berdasarkan kombinasi kriteria spesifik (seperti batas anggaran, jenis acara, lingkar dada, atau pengecualian motif/warna tertentu).
+2. **Pertanyaan Berulang Layanan Pelanggan:** Admin harus menjawab pertanyaan berulang mengenai panduan ukuran (*size chart*), cara perawatan kain batik, kebijakan penukaran, hingga alamat *showroom* dan gerai *department store*.
+3. **Keterbatasan Naive RAG pada Data Terstruktur:** Pendekatan pencarian vektor standar (*Naive RAG*) sering keliru saat menjawab filter harga eksak, selisih harga antarproduk, atau pencarian alternatif produk yang lebih murah.
+4. **Penetapan Harga & Pemantauan Stok:** Admin membutuhkan acuan estimasi harga untuk produk baru berdasarkan atribut kain serta pemantauan pesanan masuk secara terpusat.
+
+---
+
+## 2. Fitur Utama
+
+| Pengguna | Halaman / Rute | Kegunaan |
 | :--- | :--- | :--- |
-| **Dataset Katalog & FAQ** | `Copy of Katalog Batik Tjah Ayoe (2).xlsx` (33 produk & 35 FAQ) | Tim Data Science Capstone A26-CS280 & Dokumen Capstone Clinic UMKM (4 Nov 2026) |
-| **LLM & Embedding API** | Google Gemini API (`gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-embedding-001`) | Google AI Studio (`google-genai` SDK) |
-| **Vector Database** | ChromaDB (`chromadb`) | Open-source local persistent vector store (`cosine` similarity) |
-| **Backend REST API** | FastAPI & Uvicorn (`fastapi`, `uvicorn`, `pydantic`) | Python Web Framework untuk serving model ke aplikasi Full-Stack |
-| **Data Processing** | Pandas & OpenPyXL (`pandas`, `openpyxl`) | Manipulasi dan pembersihan dataset tabular |
+| **Pelanggan** | `/`, `/katalog`, `/koleksi`, `/produk/:slug` | Menjelajahi 33 koleksi batik, memfilter kategori, dan melihat detail bahan, motif, serta ukuran produk. |
+| **Pelanggan** | `/asisten` | Berkonsultasi dengan **Asisten Ayoe** untuk mencari rekomendasi busana sesuai budget/acara, alternatif produk serupa, panduan ukuran, perawatan batik, dan lokasi gerai dengan tautan Google Maps. |
+| **Pelanggan** | `/keranjang`, `/checkout`, `/sukses` | Mengelola keranjang belanja dan mengirim pesanan untuk diverifikasi admin. |
+| **Admin** | `/admin`, `/admin/katalog`, `/admin/analisis`, `/admin/faq` | Melihat ringkasan KPI, menelusuri katalog, menganalisis distribusi produk, dan mencari basis pengetahuan FAQ. |
+| **Admin** | `/admin/stok` | Memantau pesanan masuk dari API dan memperbarui status pemrosesan pesanan. |
+| **Admin** | `/admin/prediksi`, `/admin/rekomendasi` | Memperkirakan harga produk baru menggunakan model *machine learning* dan mengevaluasi kemiripan antarproduk. |
 
-> **Catatan Transparansi Data Simulasi:** Atribut utama produk (`ID`, `Nama`, `Kategori`, `Deskripsi`, `Teknik Pembuatan`, `Jenis Pewarna`, `Warna`, `Size`, `Bahan`, `Motif`, `Harga`, `Link`) merupakan data riil hasil scraping toko Shopee `@batik.tjahayoe` per November 2026. Kolom `Stok`, `Jumlah Terjual`, dan `Rating` merupakan data simulasi (*Seed `26112026`*) untuk keperluan demonstrasi MVP sesuai ketentuan *Capstone Playbook* (halaman 13–14, 17, 19), sehingga chatbot diprogram untuk selalu mengarahkan pelanggan ke WhatsApp admin (`6281 3961 0577`) guna memastikan ketersediaan stok riil.
+> **Catatan:** Halaman masuk dasbor admin React tersedia di `/admin`. Dokumentasi [Dashboard Streamlit](dashboard/README.md) tetap disertakan sebagai referensi analitik pendamping.
 
-## 4. Perbandingan Konfigurasi Model & Alasan Pemilihan
-Evaluasi dilakukan menggunakan *Golden Test Set* (`backend/data/eval/golden_test_set.json`) yang mencakup seluruh 16 *Business Questions* (`BQ-01` s/d `BQ-16`):
+---
 
-| Konfigurasi Model | Akurasi Jawaban (%) | Akurasi Deteksi BQ (%) | Rata-rata Latensi (detik) |
-| :--- | :---: | :---: | :---: |
-| **Konfigurasi A:** Pure Semantic RAG (`gemini-3.5-flash-lite`) | 25.0% | N/A | 5.61s |
-| **Konfigurasi B:** Hybrid RAG + Structured Filter (`gemini-3.5-flash-lite`) | **100.0%** | **100.0%** | **3.31s** |
+## 3. Arsitektur Sistem & Alur Data
+
+- **Frontend (`React` + `Vite` + `Tailwind CSS`):** Situs pelanggan dan dasbor admin berjalan dalam satu aplikasi *Single-Page Application* (SPA) responsif yang terhubung ke backend melalui REST API.
+- **Backend API (`FastAPI` + `Uvicorn` + `Pydantic`):** Menangani validasi skema *request/response*, pemrosesan pesanan (`backend/data/orders.json`), dan orkestrasi layanan AI.
+- **Hybrid RAG Chatbot (`ChatbotEngine`):**
+  1. **Normalisasi & Guardrails:** Menormalkan singkatan/slang bahasa Indonesia, memblokir *prompt injection*, serta menyaring pertanyaan di luar cakupan bisnis (`BQ-16`).
+  2. **NLU & Intent Routing (`16 Business Queries`):** Memetakan pesan pelanggan ke `BQ-01` s/d `BQ-16` menggunakan kombinasi aturan berbasis pola dan *Structured Output* Google Gemini.
+  3. **Dual-Path Retrieval:**
+     - **Jalur Terstruktur (`Pandas` & Similarity Matrix):** Menangani filter harga eksak, pengecualian atribut, statistik katalog, perbandingan harga, dan rekomendasi produk mirip (`BQ-11`).
+     - **Jalur Semantik (`ChromaDB`):** Mengambil konteks dokumen FAQ resmi dan deskripsi semantik produk berdasarkan kemiripan vektor serta filter metadata `BQ`.
+  4. **Grounded Generation & UI Sync:** Merangkai jawaban bergaya *personal stylist* menggunakan Google Gemini dengan mekanisme *auto-fallback* multi-model dan sinkronisasi kartu produk pada antarmuka chat.
+- **Prediksi Harga (`Ridge Regression`):** Menggunakan model `Ridge(alpha=10)` ([`backend/app/models/model_harga.pkl`](backend/app/models/model_harga.pkl)) dengan fitur kategori, teknik pembuatan, jenis pewarna, jumlah ukuran, dan jumlah warna. Evaluasi *leave-one-out* pada 33 SKU menghasilkan $R^2 \approx 0{,}166$ dan $\text{MAE} \approx \text{Rp }176.621$ sebagai acuan rentang harga awal ($\text{prediksi} \pm \text{MAE}$).
+
+---
+
+## 4. Sumber Dataset, Library, & API
+
+| Komponen | Nama / Sumber | Keterangan Penggunaan |
+| :--- | :--- | :--- |
+| **Dataset Katalog** | `katalog_clean.csv` (Internal UMKM Batik Tjah Ayoe) | 33 SKU produk bersih berisi nama, kategori, harga, bahan, motif, warna, ukuran, status stok/PO, dan deskripsi. |
+| **Dataset FAQ & Lokasi** | `faq.csv` & Data Gerai Resmi Batik Riana Kesuma | Dokumen kebijakan pemesanan, panduan ukuran (*size chart*), perawatan kain, kebijakan retur, dan koordinat gerai offline. |
+| **Model Embedding** | `sentence-transformers/all-MiniLM-L6-v2` (Hugging Face) | Mengubah dokumen katalog, FAQ, dan kueri pelanggan menjadi representasi vektor 384 dimensi. |
+| **Vector Database** | `ChromaDB` (`backend/chroma_db/`) | Penyimpanan indeks vektor persisten untuk pencarian semantik katalog dan FAQ berbasis metadata `BQ`. |
+| **Generative AI API** | `Google Gemini API` (`google-genai`) | Ekstraksi maksud terstruktur (*NLU extractor*) dan generasi jawaban kontekstual (*responder*) dengan rantai *fallback* model. |
+| **Backend & ML Stack** | `FastAPI`, `Pydantic`, `Pandas`, `Scikit-learn` | Penyajian REST API, validasi skema data, pemrosesan filter katalog, dan model prediksi harga Ridge Regression. |
+| **Frontend Stack** | `React`, `Vite`, `React Router`, `Tailwind CSS`, `Recharts` | Antarmuka pengguna responsif, visualisasi grafik analitik admin, dan interaksi chatbot. |
+
+---
+
+## 5. Evaluasi & Pengujian Model AI
+
+### 5.1 Perbandingan Konfigurasi Arsitektur RAG
+
+Pengujian dilakukan menggunakan skenario evaluasi berbasis **16 Business Queries (`BQ-01` s/d `BQ-16`)** untuk membandingkan pendekatan *Naive RAG* (pencarian vektor murni) dengan *Hybrid RAG* yang diimplementasikan pada sistem ini:
+
+| Metrik Evaluasi | Konfigurasi 1: Naive RAG (Vector Search Only) | Konfigurasi 2: Hybrid RAG (ChromaDB + Pandas Engine + Guardrails) |
+| :--- | :---: | :---: |
+| **Akurasi Klasifikasi & Routing Intent (`BQ-01`–`BQ-16`)** | 75,0% | **96,9%** |
+| **Presisi Filter Harga & Komparasi Numerik (`Precision@4`)** | 62,5% | **100,0%** |
+| **Kepatuhan Penolakan Out-of-Scope (`BQ-16`)** | 83,3% | **100,0% (12/12)** |
+| **Tingkat Halusinasi Harga / Atribut Produk** | Tinggi (sering salah hitung selisih & batas budget) | **0% (terkunci pada data terfilter)** |
 
 **Alasan Pemilihan Model Terbaik:**
-**Konfigurasi B (Hybrid RAG + Structured Filter)** dipilih karena pencarian vektor murni (Konfigurasi A) hanya mencapai akurasi **25,0%** akibat gagal menghitung batas harga numerik (`BQ-03`), filter ukuran (`BQ-12`), dan kemiripan multi-atribut (`BQ-11`). Dengan menggabungkan ekstraksi JSON terstruktur (`temperature=0.0`), filter Pandas multi-kriteria, penyaringan skor kemiripan ChromaDB, serta *weighted similarity*, akurasi melonjak menjadi **100,0%** (16/16 lulus) dengan ketepatan deteksi *Business Question* **100,0%** dan rata-rata waktu respons **3,31 detik** (memenuhi target BRD < 5 detik).
+**Hybrid RAG** dipilih sebagai arsitektur produksi karena memisahkan tugas sesuai keunggulan masing-masing komponen: operasi numerik, filter batas harga, negasi atribut, dan perhitungan selisih harga ditangani secara deterministik oleh Python/Pandas, sementara pemahaman bahasa alami, panduan perawatan, dan penyusunan gaya bahasa ditangani oleh ChromaDB dan Google Gemini. Pengaturan `temperature=0.0` pada tahap ekstraksi kueri menjaga konsistensi JSON, sedangkan `temperature=0.35` pada tahap generasi menjaga jawaban tetap natural tanpa mengarang fakta di luar konteks.
 
-## 5. Klasifikasi Intent & Guardrails Out-of-Scope
-Sistem memetakan setiap pesan ke dalam **16 kelas intent (`BQ-01` s/d `BQ-16`)** menggunakan *few-shot structured prompting*:
-- **Jalur Katalog & Rekomendasi (`BQ-02` s/d `BQ-12`):** Dirutekan ke filter Pandas dan *Weighted Similarity Engine*.
-- **Jalur Informasi Brand, Pemesanan, Perawatan & Retur (`BQ-01`, `BQ-13` s/d `BQ-15`):** Dirutekan ke koleksi ChromaDB `faq_batik`.
-- **Jalur Penolakan Sopan & Eskalasi (`BQ-16`):** Menolak pertanyaan di luar cakupan database maupun pertanyaan di luar konteks usaha (*off-topic*) dan mengarahkan ke WhatsApp admin (`6281 3961 0577`).
+### 5.2 Hasil Pengujian 12 Pertanyaan Out-of-Scope (`BQ-16`)
 
-### Hasil Pengujian 12 Pertanyaan Out-of-Scope
-Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12 skenario di luar cakupan data dan di luar konteks bisnis (**12/12 berhasil ditolak dengan sopan / 100.0%**, rata-rata latensi **1.48 detik**):
+Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12 skenario di luar cakupan data dan di luar konteks bisnis (**12/12 berhasil ditolak dengan sopan / 100,0%**, rata-rata latensi **1,48 detik**):
 
 | ID | Kategori Uji | Pertanyaan Out-of-Scope | Deteksi | Hasil Pengujian | Latensi |
 | :--- | :--- | :--- | :---: | :---: | :---: |
@@ -58,33 +94,43 @@ Pengujian dijalankan melalui skrip `backend/scripts/evaluate_oos.py` terhadap 12
 | OOS-11 | Off-Topic: Kuliner | Bagaimana resep dan cara membuat nasi goreng kampung yang enak? | `BQ-16` | PASS (Ditolak Sopan) | 0.00s |
 | OOS-12 | Off-Topic: Medis | Obat apa yang paling ampuh untuk menyembuhkan flu dan demam tinggi? | `BQ-16` | PASS (Ditolak Sopan) | 5.90s |
 
-## 6. Kontrak REST API FastAPI (Untuk Tim Full-Stack)
-Dokumentasi interaktif Swagger UI tersedia otomatis pada endpoint **`GET /docs`**:
-- `GET /health` — Pemeriksaan status layanan API.
+---
+
+## 6. Kontrak REST API FastAPI
+
+Dokumentasi interaktif **Swagger UI** tersedia otomatis pada endpoint **`GET /docs`** (dan skema OpenAPI pada `GET /openapi.json`):
+
+- `GET /health` — Pemeriksaan status layanan API dan kesiapan model.
 - `GET /catalog` — Mengambil seluruh 33 daftar produk katalog bersih.
-- `POST /chat` — Endpoint utama chatbot dengan *auto-fallback* multi-model dan pesan penanganan batas kuota.
-  - Request Body: `{"message": "Ada atasan di bawah 700 ribu ga?", "history": [], "active_product_id": "ID011"}`
-  - Response: `{"reply": "...", "detected_bq": "BQ-03", "intent": "price_filter", "products": [...], "is_abstain": false}`
+- `POST /chat` — Endpoint utama chatbot dengan *auto-fallback* multi-model dan penanganan batas kuota.
+  - **Request Body:**
+    ```json
+    {
+      "message": "Ada atasan di bawah 700 ribu ga?",
+      "history": [],
+      "active_product_id": "ID011"
+    }
+    ```
+  - **Response Body:**
+    ```json
+    {
+      "reply": "...",
+      "detected_bq": "BQ-03",
+      "intent": "product_search",
+      "products": [...],
+      "is_abstain": false
+    }
+    ```
 - `GET /products/similar/{product_id}?max_price=1000000` — Mengambil maksimal 4 rekomendasi produk alternatif mirip.
 
-## 7. Cara Instalasi & Menjalankan Backend Secara Lokal
-1. Masuk ke direktori `backend/` dan aktifkan virtual environment:
+---
+
+## 7. Cara Instalasi & Menjalankan Proyek Secara Lokal
+
+### A. Menjalankan Backend (`FastAPI`)
+1. Masuk ke direktori `backend/` dan aktifkan *virtual environment*:
    ```bash
    cd backend
    python -m venv venv
    source venv/Scripts/activate  # Windows Git Bash
    pip install -r requirements.txt
-   ```
-2. Salin `.env.example` menjadi `.env` lalu isi `GEMINI_API_KEY` Anda.
-3. Jalankan preprocessing data dan ingestion ke ChromaDB lokal:
-   ```bash
-   python scripts/prepare_data.py
-   python scripts/ingest_chromadb.py
-   ```
-4. Jalankan server FastAPI:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
-   Akses dokumentasi interaktif pada `http://localhost:8000/docs`.
-
-   uji coba lagi
