@@ -79,7 +79,7 @@ def render_sidebar(current_page: str = "home"):
         ("home",        "Home / Overview",     "Home.py"),
         ("katalog",     "Katalog Produk",      "pages/1_Katalog_Produk.py"),
         ("analisis",    "Analisis Produk",     "pages/2_Analisis_Produk.py"),
-        ("stok",        "Stok & Penjualan",    "pages/3_Stok_dan_Penjualan.py"),
+        ("stok",        "Penjualan",    "pages/3_Penjualan.py"),
         ("prediksi",    "Prediksi Harga",      "pages/4_Prediksi_Harga.py"),
         ("rekomendasi", "Rekomendasi Mirip",   "pages/5_Rekomendasi_Mirip.py"),
         ("faq",         "FAQ Explorer",        "pages/6_FAQ_Explorer.py"),

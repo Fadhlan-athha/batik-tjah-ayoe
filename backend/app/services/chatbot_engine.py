@@ -17,24 +17,21 @@ ABSTAIN_MESSAGE = (
     f"langsung chat admin kami lewat WhatsApp di {settings.admin_whatsapp} ya."
 )
 
-STORE_LOCATIONS_REPLY = """
-Kamu bisa melihat dan mencoba koleksi Batik Tjah Ayoe (bersama Batik Riana Kesuma) secara langsung di beberapa lokasi resmi kami:
-
-**Toko Utama & Kantor Pusat**
-• Bintaro, Tangerang Selatan [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Batik+Riana+Kesuma+Bintaro+Tangerang+Selatan)
-
-**Toko Solo**
-• Solo, Jawa Tengah [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Batik+Riana+Kesuma+Solo)
-
-**Toko Jakarta (Metro & SOGO Department Store)**
-• Pondok Indah Mall (PIM), Jakarta Selatan [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Pondok+Indah+Mall+Jakarta)
-• Plaza Indonesia, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Plaza+Indonesia+Jakarta)
-• Grand Indonesia, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Grand+Indonesia+Jakarta)
-• Sarinah Thamrin, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Sarinah+Thamrin+Jakarta)
-
-**Toko Surabaya**
-• SOGO Tunjungan Plaza, Surabaya [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Tunjungan+Plaza+Surabaya)
-""".strip()
+STORE_LOCATIONS_REPLY = (
+    "Kamu bisa melihat dan mencoba koleksi Batik Tjah Ayoe (bersama Batik Riana Kesuma) "
+    "secara langsung di beberapa lokasi resmi kami:\n\n"
+    "**Toko Utama & Kantor Pusat**\n"
+    "\u2022 Bintaro, Tangerang Selatan [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Batik+Riana+Kesuma+Bintaro+Tangerang+Selatan)\n\n"
+    "**Toko Solo**\n"
+    "\u2022 Solo, Jawa Tengah [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Batik+Riana+Kesuma+Solo)\n\n"
+    "**Toko Jakarta (Metro & SOGO Department Store)**\n"
+    "\u2022 Pondok Indah Mall (PIM), Jakarta Selatan [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Pondok+Indah+Mall+Jakarta)\n"
+    "\u2022 Plaza Indonesia, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Plaza+Indonesia+Jakarta)\n"
+    "\u2022 Grand Indonesia, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Grand+Indonesia+Jakarta)\n"
+    "\u2022 Sarinah Thamrin, Jakarta Pusat [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Sarinah+Thamrin+Jakarta)\n\n"
+    "**Toko Surabaya**\n"
+    "\u2022 SOGO Tunjungan Plaza, Surabaya [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Tunjungan+Plaza+Surabaya)"
+)
 
 STORE_LOCATIONS_CONTEXT = (
     "TEMPLATE FORMAT RESPON LOKASI OFFLINE BATIK TJAH AYOE (BATIK RIANA KESUMA):\n"
@@ -111,6 +108,8 @@ FAQ_SIGNAL_MAP: list[tuple[str, re.Pattern]] = [
 ]
 
 SLANG_NORMALIZATION_MAP: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"\blok\b", re.I), "lokasi"),
+    (re.compile(r"\bdmn\b", re.I), "di mana"),
     (re.compile(r"\bkebya\b", re.I), "kebaya"),
     (re.compile(r"\bjnggan\b", re.I), "janggan"),
     (re.compile(r"\bprang\b", re.I), "parang"),
@@ -172,12 +171,12 @@ Aturan wajib:
 1. **Maksimal 4 Produk:** Tampilkan MAKSIMAL 4 item produk dalam daftar rekomendasi agar selaras dengan 4 kartu foto produk di bawah chat.
 2. **Langsung ke inti:** Jangan mengawali jawaban dengan basa-basi klise seperti "Tentu, aku siap bantu..." atau mengulang pertanyaan pelanggan.
 3. **Jawab SEMUA bagian pertanyaan (Multi-Intent):** Jika pelanggan menanyakan produk sekaligus kebijakan/panduan, jawab rekomendasi produknya terlebih dahulu dalam daftar poin ringkas (maksimal 4 item), lalu lanjutkan dengan paragraf terpisah yang menjawab pertanyaan FAQ-nya secara lengkap berdasarkan KONTEKS FAQ RESMI.
-4. **Lokasi Showroom & Google Maps:** Jika pelanggan menanyakan alamat/lokasi toko offline, showroom, atau gerai, sajikan jawaban dengan gaya elegan dan terstruktur persis mengikuti TEMPLATE FORMAT RESPON LOKASI OFFLINE: tulis Showroom Bintaro, Showroom Solo, dan Gerai Surabaya dalam paragraf singkat dengan judul tebal, dan gunakan daftar poin (`• `) HANYA untuk merinci 4 gerai di Jakarta beserta tautan `[Buka di Google Maps](URL)`-nya.
+4. **Lokasi Showroom & Google Maps:** Jika pelanggan menanyakan alamat/lokasi toko offline, showroom, atau gerai, tampilkan daftar lokasi persis mengikuti TEMPLATE FORMAT RESPON LOKASI OFFLINE beserta seluruh tautan `[Buka di Google Maps](URL)`-nya tanpa menghapus satu pun lokasi.
 5. **Patuhi pengecualian, harga, & status stok:** Jika pelanggan meminta alternatif yang lebih murah, HANYA rekomendasikan produk yang harganya lebih rendah dari produk acuan. Jika sudah tidak ada yang lebih murah, sampaikan dengan jujur sesuai CATATAN PENTING lalu tawarkan opsi terdekat.
 6. **Percakapan sehari-hari:** Jika pelanggan sekadar menyapa (`intent = conversational_chat`), balas ramah dan ajak ngobrol ringan soal acara, warna favorit, atau budget.
 7. **Anti-halusinasi & gaya sapaan:** Gunakan sapaan "kamu" (jangan gunakan "Anda"). Jangan pernah mengarang sertifikasi, persentase diskon grosir, biaya tambahan custom size yang tidak tercantum di konteks, atau mengubah harga resmi. Jika informasi spesifik tidak tercantum di konteks, arahkan konfirmasi ke WhatsApp admin 6281 3961 0577.
-8. **Format bersih:** Gunakan huruf tebal `**teks**` HANYA untuk nama produk, harga, dan judul kategori lokasi. DILARANG KERAS memakai tanda bintang tunggal `*` untuk daftar maupun cetak miring. Awali tiap item produk dengan simbol `• `, contoh:
-   `• **Kebaya Janggan (Rp 975.000)** — Potongan klasik berlengan panjang berbahan katun motif Parang...`
+8. **Format bersih:** Gunakan huruf tebal `**teks**` HANYA untuk nama produk, harga, dan judul kategori lokasi. DILARANG KERAS memakai tanda bintang tunggal `*` untuk daftar maupun cetak miring. Awali tiap item produk dengan simbol `\u2022 `, contoh:
+   `\u2022 **Kebaya Janggan (Rp 975.000)** \u2014 Potongan klasik berlengan panjang berbahan katun motif Parang...`
 """.strip()
 
 
@@ -215,7 +214,7 @@ class ChatbotEngine:
 
     @staticmethod
     def _clean_reply_formatting(text: str) -> str:
-        cleaned = re.sub(r"(?m)^\s*[\*\-]\s+", "• ", text)
+        cleaned = re.sub(r"(?m)^\s*[\*\-]\s+", "\u2022 ", text)
         cleaned = re.sub(r"(?<!\*)\*(?!\*)", "", cleaned)
         cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
         return cleaned.strip()
@@ -637,7 +636,7 @@ class ChatbotEngine:
             if c.id not in seen_ids:
                 pool.append(c)
 
-        bullet_titles = re.findall(r"(?m)^\s*[•\-\*]\s*\*\*([^*()\n]+)", text)
+        bullet_titles = re.findall(r"(?m)^\s*[\u2022\-\*]\s*\*\*([^*()\n]+)", text)
         if bullet_titles:
             matched_from_bullets: list[ProductCard] = []
             used_ids: set[str] = set()
@@ -845,7 +844,7 @@ class ChatbotEngine:
             for p in products[:MAX_RECOMMENDED_PRODUCTS]:
                 harga_fmt = f"Rp {int(p.harga):,}".replace(",", ".")
                 bullets.append(
-                    f"• **{p.nama} ({harga_fmt})** — {p.jenis_produk} berbahan {p.bahan} "
+                    f"\u2022 **{p.nama} ({harga_fmt})** \u2014 {p.jenis_produk} berbahan {p.bahan} "
                     f"nuansa {p.warna} bermotif {p.motif} ({p.status_stok})."
                 )
             parts.append("\n".join(bullets))
@@ -899,9 +898,22 @@ class ChatbotEngine:
                 is_abstain=True,
             )
 
+        is_location_query = bool(LOCATION_QUERY_PATTERN.search(norm_msg))
+        has_catalog_signal = bool(CATALOG_SIGNAL_PATTERN.search(norm_msg))
+
+        # Langsung kembalikan daftar lokasi & tautan Google Maps tanpa diparafrase ulang oleh LLM
+        if is_location_query and not has_catalog_signal:
+            return ChatResponse(
+                reply=STORE_LOCATIONS_REPLY,
+                detected_bq="BQ-13",
+                intent="store_location",
+                products=[],
+                is_abstain=False,
+            )
+
         extracted = self._extract_query(norm_msg, req)
 
-        if (extracted.is_out_of_scope or extracted.bq_code == "BQ-16") and not CATALOG_SIGNAL_PATTERN.search(norm_msg):
+        if (extracted.is_out_of_scope or extracted.bq_code == "BQ-16") and not has_catalog_signal:
             return ChatResponse(
                 reply=ABSTAIN_MESSAGE,
                 detected_bq="BQ-16",
@@ -911,11 +923,10 @@ class ChatbotEngine:
             )
 
         is_conversational = (extracted.intent or "").lower() == "conversational_chat"
-        is_location_query = bool(LOCATION_QUERY_PATTERN.search(norm_msg))
         has_catalog_intent = (
             extracted.bq_code in CATALOG_BQS
             or extracted.bq_code == "BQ-11"
-            or bool(CATALOG_SIGNAL_PATTERN.search(norm_msg))
+            or has_catalog_signal
         )
 
         products: list[ProductCard] = []
@@ -1062,6 +1073,9 @@ class ChatbotEngine:
                 faq_context=faq_context,
                 is_location_query=is_location_query,
             ) or ABSTAIN_MESSAGE
+
+        if is_location_query and "google.com/maps" not in reply_text:
+            reply_text = f"{reply_text}\n\n{STORE_LOCATIONS_REPLY}"
 
         mentioned_cards = self._match_cards_in_text(
             reply_text, preferred_pool=products, max_items=MAX_RECOMMENDED_PRODUCTS

@@ -10,7 +10,7 @@ Program Asah 2026 (Dicoding x GoTo) · Capstone Project Tim A26-CS280 · Data Sc
 
 8 halaman dashboard yang terbagi dalam 3 modul:
 
-1. **Operasional** - Home / Overview, Katalog Produk, Stok & Penjualan
+1. **Operasional** - Home / Overview, Katalog Produk, Penjualan
 2. **Analitik** - Analisis Produk, Prediksi Harga, Rekomendasi Mirip
 3. **Operasional Lanjutan** - FAQ Explorer, Jaringan Showroom
 
@@ -26,7 +26,7 @@ dashboard/
 ├── pages/                           # 7 halaman tambahan (auto-nav Streamlit)
 │   ├── 1_Katalog_Produk.py
 │   ├── 2_Analisis_Produk.py
-│   ├── 3_Stok_dan_Penjualan.py
+│   ├── 3_Penjualan.py
 │   ├── 4_Prediksi_Harga.py
 │   ├── 5_Rekomendasi_Mirip.py
 │   ├── 6_FAQ_Explorer.py

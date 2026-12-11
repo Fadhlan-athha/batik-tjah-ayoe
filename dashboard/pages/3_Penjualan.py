@@ -1,5 +1,5 @@
 """
-Halaman Stok & Penjualan - Pemantauan Penjualan & Pesanan Pelanggan.
+Halaman Penjualan - Pemantauan Penjualan & Pesanan Pelanggan.
 """
 from collections import Counter
 import streamlit as st
@@ -22,7 +22,7 @@ from utils.components import (
     render_kpi_card,
 )
 
-st.set_page_config(page_title="Stok & Penjualan - Tjah Ayoe", page_icon="◈", layout="wide")
+st.set_page_config(page_title="Penjualan - Tjah Ayoe", page_icon="◈", layout="wide")
 apply_bta_theme()
 
 if not check_authentication():
@@ -30,7 +30,7 @@ if not check_authentication():
     st.stop()
 
 render_sidebar(current_page="stok")
-render_breadcrumb("OPERASIONAL", "Stok & Penjualan")
+render_breadcrumb("OPERASIONAL", "Penjualan")
 
 render_page_header(
     title_normal="Penjualan &",

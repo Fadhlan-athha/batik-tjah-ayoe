@@ -189,7 +189,7 @@ export default function AdminStok() {
 
   return (
     <>
-      <Breadcrumb section="OPERASIONAL" current="Stok & Penjualan" />
+      <Breadcrumb section="OPERASIONAL" current="Penjualan" />
       <PageHeader
         titleNormal="Penjualan &"
         titleItalic="pesanan masuk"

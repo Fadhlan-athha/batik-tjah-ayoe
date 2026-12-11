@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { to: '/admin',             label: 'Home / Overview',  end: true },
   { to: '/admin/katalog',     label: 'Katalog Produk' },
   { to: '/admin/analisis',    label: 'Analisis Produk' },
-  { to: '/admin/stok',        label: 'Stok & Penjualan' },
+  { to: '/admin/stok',        label: 'Penjualan' },
   { to: '/admin/prediksi',    label: 'Prediksi Harga' },
   { to: '/admin/rekomendasi', label: 'Rekomendasi Mirip' },
   { to: '/admin/faq',         label: 'FAQ Explorer' },
