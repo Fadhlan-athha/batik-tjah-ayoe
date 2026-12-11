@@ -67,10 +67,14 @@ function createDefaultWelcomeMessage(activeProduct = null) {
 }
 
 function FormattedMessageText({ text }) {
-  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  const tokenRegex = /(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+  const parts = String(text || '').split(tokenRegex);
+
   return (
     <div className="whitespace-pre-line">
       {parts.map((part, index) => {
+        if (!part) return null;
+
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
             <strong key={index} className="font-semibold text-indigo-ink">
@@ -78,6 +82,23 @@ function FormattedMessageText({ text }) {
             </strong>
           );
         }
+
+        const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        if (linkMatch) {
+          return (
+            <a
+              key={index}
+              href={linkMatch[2]}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full bg-paper-white/80 border border-biru-pesisir/30 px-2.5 py-0.5 text-caption font-medium text-biru-pesisir hover:bg-biru-pesisir hover:text-paper-white transition-colors align-baseline"
+            >
+              <span>{linkMatch[1]}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          );
+        }
+
         return <span key={index}>{part}</span>;
       })}
     </div>
