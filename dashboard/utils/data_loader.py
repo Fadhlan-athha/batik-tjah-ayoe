@@ -9,7 +9,6 @@ versi CSV (clean atau raw) agar tetap backward compatible.
 """
 import streamlit as st
 import pandas as pd
-import numpy as np
 import joblib
 import base64
 from pathlib import Path

@@ -8,7 +8,6 @@ flat string tanpa newline, dirender via helper `_render_html`.
 """
 import re
 import streamlit as st
-from utils.theme import BTA_COLORS
 
 
 def _render_html(html: str):

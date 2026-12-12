@@ -17,11 +17,11 @@ if not check_authentication():
 
 render_sidebar(current_page="katalog")
 
-render_breadcrumb("INVENTARIS", "Katalog Produk")
+render_breadcrumb("KATALOG REFERENSI", "Katalog Produk")
 render_page_header(
     title_normal="Katalog",
     title_italic="produk",
-    subtitle="Tabel interaktif 33 produk dengan pencarian, filter kategori, teknik pembuatan, dan pengurutan harga."
+    subtitle="Tabel referensi 33 produk aktif dengan pencarian, filter kategori, teknik pembuatan, dan pengurutan harga. Dipakai untuk eksplorasi karakteristik portofolio, bukan untuk manajemen stok operasional."
 )
 
 df = generate_dummy_metrics()

@@ -1,11 +1,11 @@
 """
 Modul autentikasi sederhana untuk Dashboard Admin Batik Tjah Ayoe.
-Credential hardcoded untuk MVP capstone (admin / bta2026).
+Credential hardcoded untuk MVP capstone.
 """
 import streamlit as st
 
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "bta2026"
+ADMIN_PASSWORD = "asah2026"
 
 
 def check_authentication():
@@ -22,13 +22,15 @@ def login_form():
 
     with col_center:
         # Logo brand BTA (flat HTML single-line)
+        # Konsisten dengan sidebar: "ANALYTICS STUDIO" untuk membedakan dari
+        # React Admin Dashboard yang bersifat operational (OLTP).
         brand_html = (
             '<div style="text-align:center;padding:48px 0 24px 0;">'
             '<div style="font-family:\'Instrument Serif\',serif;font-size:48px;'
             'color:#1A2238;line-height:1;letter-spacing:-0.02em;">Tjah Ayoe</div>'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
             'color:#B86A4E;letter-spacing:0.3em;text-transform:uppercase;'
-            'margin-top:8px;">ADMIN STUDIO</div>'
+            'margin-top:8px;">ANALYTICS STUDIO</div>'
             '</div>'
         )
         st.markdown(brand_html, unsafe_allow_html=True)
@@ -75,18 +77,8 @@ def login_form():
                 else:
                     st.error("Username atau password salah. Silakan coba lagi.")
 
-        # Footer info credential (flat HTML)
-        footer_html = (
-            '<div style="text-align:center;margin-top:32px;padding:20px;'
-            'background:#F2EDE3;border-radius:8px;'
-            'font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">'
-            '<strong style="color:#1A2238;">Demo Credential (Capstone Asah 2026)</strong><br>'
-            'Username: <code style="background:#FFF;padding:2px 6px;border-radius:3px;">admin</code>'
-            ' &middot; '
-            'Password: <code style="background:#FFF;padding:2px 6px;border-radius:3px;">bta2026</code>'
-            '</div>'
-        )
-        st.markdown(footer_html, unsafe_allow_html=True)
+        # Demo credential panel sengaja dihapus untuk produksi capstone.
+        # Credential admin dikomunikasikan terpisah ke mentor/reviewer.
 
 
 def logout():

@@ -13,20 +13,20 @@ import plotly.graph_objects as go
 
 from utils.auth import check_authentication, login_form
 from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb, BTA_CHART_PALETTE
-from utils.data_loader import generate_dummy_metrics, format_rupiah_short, format_rupiah
+from utils.data_loader import generate_dummy_metrics, format_rupiah_short
 from utils.components import render_page_header, render_section_title, get_plotly_layout_defaults, render_kpi_card
 
-st.set_page_config(page_title="Stok & Penjualan - Tjah Ayoe", page_icon="◈", layout="wide")
+st.set_page_config(page_title="Analitik Perputaran - Tjah Ayoe", page_icon="◈", layout="wide")
 apply_bta_theme()
 
 if not check_authentication():
     login_form()
     st.stop()
 
-render_sidebar(current_page="stok")
+render_sidebar(current_page="perputaran")
 
 # Breadcrumb saja (tanpa badge pojok yang suka tabrakan)
-render_breadcrumb("SIMULASI", "Stok & Penjualan")
+render_breadcrumb("SIMULASI", "Analitik Perputaran")
 
 # =============================================================================
 # BANNER DUMMY BESAR DAN PROMINENT

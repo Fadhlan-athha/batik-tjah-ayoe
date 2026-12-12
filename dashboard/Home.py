@@ -36,15 +36,15 @@ render_sidebar(current_page="home")
 # =============================================================================
 col_crumb, col_action = st.columns([4, 1])
 with col_crumb:
-    render_breadcrumb("RINGKASAN EKSEKUTIF", "Home Overview")
+    render_breadcrumb("ANALYTICS OVERVIEW", "Home")
 with col_action:
     if st.button("Logout", key="btn_logout_home", use_container_width=True):
         logout()
 
 render_page_header(
-    title_normal="Ringkasan operasional",
+    title_normal="Ringkasan analitik",
     title_italic="Tjah Ayoe",
-    subtitle="Metrik katalog riil (33 produk) dipadukan dengan simulasi inventaris dan kepuasan pelanggan untuk memantau performa harian."
+    subtitle="Metrik katalog riil (33 produk) dipadukan dengan simulasi inventaris dan kepuasan pelanggan untuk eksplorasi pola dan analitik portofolio. Data operasional riil (pesanan masuk, order management) berada di React Admin Dashboard."
 )
 
 # =============================================================================
